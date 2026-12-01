@@ -27,6 +27,14 @@ let selectedZoneFilter = 'ALL';
 let globalSearchKeyword = '';
 let botPersona = 'customer';
 
+// แยกระบบสิทธิ์การเข้าสู่ระบบ: พนักงานห้าง (Staff) vs ลูกค้า (Customer)
+const MALL_STAFF_ACCOUNTS = ['staff', 'test', 'admin', 'staff@auraavenue.co.th'];
+const MALL_STAFF_PASS = '1234';
+let isMallStaffAuthenticated =
+  sessionStorage.getItem('aura_mall_staff') === 'true' ||
+  sessionStorage.getItem('aura_is_admin') === 'true';
+let mallLoggedInCustomerId = sessionStorage.getItem('aura_mall_customer_id') || null;
+
 const CATEGORY_ACCENTS = {
   'Fashion & Apparel': { tag: 'bg-slate-950 text-white', img: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=75' },
   'Electronics & IT': { tag: 'bg-sky-950 text-white', img: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=600&q=75' },
@@ -141,6 +149,7 @@ async function loadAllMallData() {
     // Render Everything
     populateCustomerDropdowns();
     populateStoreDropdowns();
+    applyMallAuthUI();
     renderMallZonesGrid();
     renderStoresGrid();
     renderFeaturedProducts();
@@ -168,9 +177,219 @@ function getCustomerMonthlyRedeemedCount(customerId) {
 }
 
 // ====================================================================
-// 2. NAVIGATION, ROLE SWITCH & SEARCH
+// 2. NAVIGATION, ROLE SWITCH, SEPARATED AUTH (CUSTOMER vs STAFF) & REGISTER
 // ====================================================================
+function applyMallAuthUI() {
+  const btnAdmin = document.getElementById('btn-mall-admin');
+  const guestBtns = document.getElementById('mall-auth-guest-btns');
+  const loggedBox = document.getElementById('mall-auth-logged-box');
+  const badge = document.getElementById('mall-auth-badge');
+  const headerSel = document.getElementById('active-customer-select');
+
+  if (isMallStaffAuthenticated) {
+    if (btnAdmin) btnAdmin.classList.remove('hidden');
+    if (guestBtns) guestBtns.classList.add('hidden');
+    if (loggedBox) loggedBox.classList.remove('hidden');
+    if (badge) badge.textContent = '🛡️ พนักงานห้าง (Staff)';
+    if (headerSel) headerSel.disabled = false;
+  } else if (mallLoggedInCustomerId) {
+    if (btnAdmin) btnAdmin.classList.add('hidden');
+    if (guestBtns) guestBtns.classList.add('hidden');
+    if (loggedBox) loggedBox.classList.remove('hidden');
+    const matched = customersList.find(c => String(c.customer_id) === String(mallLoggedInCustomerId));
+    if (matched) {
+      syncCustomerDropdown(matched.customer_id);
+      if (badge) badge.textContent = `👤 ${matched.full_name}`;
+    } else if (badge) {
+      badge.textContent = '👤 สมาชิก Aura Privé';
+    }
+    if (headerSel) headerSel.disabled = true;
+    const adminView = document.getElementById('mall-view-admin');
+    if (adminView && !adminView.classList.contains('hidden')) {
+      switchMallRole('user');
+    }
+  } else {
+    if (btnAdmin) btnAdmin.classList.add('hidden');
+    if (guestBtns) guestBtns.classList.remove('hidden');
+    if (loggedBox) loggedBox.classList.add('hidden');
+    if (headerSel) headerSel.disabled = false;
+    const adminView = document.getElementById('mall-view-admin');
+    if (adminView && !adminView.classList.contains('hidden')) {
+      switchMallRole('user');
+    }
+  }
+}
+
+function openMallAuthModal(tab = 'customer') {
+  const modal = document.getElementById('mall-auth-modal');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  switchMallAuthTab(tab);
+}
+
+function closeMallAuthModal() {
+  const modal = document.getElementById('mall-auth-modal');
+  if (modal) modal.classList.add('hidden');
+  const msg = document.getElementById('mall-auth-msg');
+  if (msg) msg.textContent = '';
+}
+
+function switchMallAuthTab(tab) {
+  const tabs = ['customer', 'register', 'staff'];
+  const forms = {
+    customer: document.getElementById('form-mall-customer-login'),
+    register: document.getElementById('form-mall-register'),
+    staff: document.getElementById('form-mall-staff-login')
+  };
+  const msg = document.getElementById('mall-auth-msg');
+  if (msg) msg.textContent = '';
+
+  tabs.forEach(t => {
+    const btn = document.getElementById(`tab-auth-${t}`);
+    if (btn) {
+      btn.className = t === tab
+        ? 'py-3 bg-white text-slate-950 border-b-2 border-slate-950 cursor-pointer transition'
+        : 'py-3 text-slate-500 hover:text-slate-950 cursor-pointer transition';
+    }
+    if (forms[t]) {
+      if (t === tab) forms[t].classList.remove('hidden');
+      else forms[t].classList.add('hidden');
+    }
+  });
+}
+
+function setMallAuthMsg(text, isError = true) {
+  const msg = document.getElementById('mall-auth-msg');
+  if (!msg) return;
+  msg.className = `text-xs text-center mt-3 font-medium ${isError ? 'text-rose-600' : 'text-emerald-700'}`;
+  msg.textContent = text;
+}
+
+async function handleMallCustomerLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('cust-login-email').value.trim().toLowerCase();
+  const pass = document.getElementById('cust-login-pass').value.trim();
+
+  const matched = customersList.find(c => (c.email || '').toLowerCase() === email);
+  const savedPasses = JSON.parse(localStorage.getItem('aura_member_passwords') || '{}');
+  const expectedPass = savedPasses[email] || '1234';
+
+  if (!matched || pass !== expectedPass) {
+    setMallAuthMsg('อีเมลหรือรหัสผ่านลูกค้าไม่ถูกต้อง (สมาชิกเดิมใช้รหัส 1234 หรือกดสมัครสมาชิกใหม่ได้เลยค่ะ)', true);
+    return;
+  }
+
+  isMallStaffAuthenticated = false;
+  sessionStorage.removeItem('aura_mall_staff');
+  mallLoggedInCustomerId = String(matched.customer_id);
+  sessionStorage.setItem('aura_mall_customer_id', mallLoggedInCustomerId);
+  localStorage.setItem('aura_active_customer_id', mallLoggedInCustomerId);
+
+  syncCustomerDropdown(matched.customer_id);
+  applyMallAuthUI();
+  closeMallAuthModal();
+  showToast(`ยินดีต้อนรับคุณ ${matched.full_name} เข้าสู่ Aura Avenue ค่ะ`);
+}
+
+async function handleMallMemberRegister(e) {
+  e.preventDefault();
+  const fullName = document.getElementById('reg-full-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const password = document.getElementById('reg-password').value.trim();
+
+  if (customersList.some(c => (c.email || '').toLowerCase() === email)) {
+    setMallAuthMsg('อีเมลนี้มีอยู่ในระบบสมาชิกแล้วค่ะ กรุณาเข้าสู่ระบบที่แท็บ "ลูกค้า"', true);
+    return;
+  }
+
+  setMallAuthMsg('กำลังสร้างบัญชีสมาชิก Aura Privé...', false);
+
+  const { data: inserted, error } = await supabaseClient
+    .from('customer_profiles')
+    .insert([{
+      full_name: fullName,
+      email: email,
+      phone: phone,
+      tier_id: 1,
+      current_points: 100,
+      total_lifetime_spend: 0
+    }])
+    .select('*, membership_tiers(*)');
+
+  if (error || !inserted || !inserted[0]) {
+    setMallAuthMsg('สมัครสมาชิกไม่สำเร็จ: ' + (error?.message || 'ไม่สามารถบันทึกข้อมูลได้'), true);
+    return;
+  }
+
+  const newMember = inserted[0];
+  const savedPasses = JSON.parse(localStorage.getItem('aura_member_passwords') || '{}');
+  savedPasses[email] = password;
+  localStorage.setItem('aura_member_passwords', JSON.stringify(savedPasses));
+
+  try {
+    await supabaseClient.from('point_transactions').insert([{
+      customer_id: newMember.customer_id,
+      points_change: 100,
+      transaction_type: 'TIER_BONUS',
+      reference_id: `WELCOME-${newMember.customer_id}`,
+      description: 'Welcome bonus points for new Aura Privé member'
+    }]);
+  } catch (_) {}
+
+  isMallStaffAuthenticated = false;
+  sessionStorage.removeItem('aura_mall_staff');
+  mallLoggedInCustomerId = String(newMember.customer_id);
+  sessionStorage.setItem('aura_mall_customer_id', mallLoggedInCustomerId);
+  localStorage.setItem('aura_active_customer_id', mallLoggedInCustomerId);
+
+  document.getElementById('form-mall-register').reset();
+  closeMallAuthModal();
+  await loadAllMallData();
+  syncCustomerDropdown(newMember.customer_id);
+  applyMallAuthUI();
+  showToast(`สมัครสมาชิกสำเร็จ! ยินดีต้อนรับคุณ ${fullName} รับทันที +100 แต้มต้อนรับ ✨`);
+}
+
+function handleMallStaffLogin(e) {
+  e.preventDefault();
+  const staffId = document.getElementById('staff-login-id').value.trim().toLowerCase();
+  const pass = document.getElementById('staff-login-pass').value.trim();
+
+  if (!MALL_STAFF_ACCOUNTS.includes(staffId) || pass !== MALL_STAFF_PASS) {
+    setMallAuthMsg('รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง (ใช้ staff หรือ test / รหัส 1234)', true);
+    return;
+  }
+
+  isMallStaffAuthenticated = true;
+  mallLoggedInCustomerId = null;
+  sessionStorage.setItem('aura_mall_staff', 'true');
+  sessionStorage.setItem('aura_is_admin', 'true');
+  sessionStorage.removeItem('aura_mall_customer_id');
+
+  applyMallAuthUI();
+  closeMallAuthModal();
+  switchMallRole('admin');
+  showToast('เข้าสู่ระบบพนักงานห้างเรียบร้อยแล้ว (สิทธิ์ผู้บริหาร & การเงิน)');
+}
+
+function handleMallLogout() {
+  isMallStaffAuthenticated = false;
+  mallLoggedInCustomerId = null;
+  sessionStorage.removeItem('aura_mall_staff');
+  sessionStorage.removeItem('aura_is_admin');
+  sessionStorage.removeItem('aura_mall_customer_id');
+  applyMallAuthUI();
+  switchMallRole('user');
+  showToast('ออกจากระบบเรียบร้อยแล้วค่ะ');
+}
+
 function switchMallRole(role) {
+  if (role === 'admin' && !isMallStaffAuthenticated) {
+    openMallAuthModal('staff');
+    setMallAuthMsg('กรุณาเข้าสู่ระบบด้วยบัญชีพนักงานห้างก่อนเข้าใช้งานระบบผู้บริหารและหลังบ้านค่ะ', true);
+    return;
+  }
   const userView = document.getElementById('mall-view-user');
   const adminView = document.getElementById('mall-view-admin');
   const catNav = document.getElementById('central-category-nav');
@@ -182,7 +401,7 @@ function switchMallRole(role) {
     adminView.classList.add('hidden');
     if (catNav) catNav.classList.remove('hidden');
     btnUser.className = 'px-3 py-0.5 rounded-full bg-white text-slate-950 font-bold transition cursor-pointer';
-    btnAdmin.className = 'px-3 py-0.5 rounded-full text-slate-300 hover:text-white font-medium transition cursor-pointer';
+    btnAdmin.className = `${isMallStaffAuthenticated ? '' : 'hidden '}px-3 py-0.5 rounded-full text-slate-300 hover:text-white font-medium transition cursor-pointer`;
     setBotPersona('customer');
   } else {
     userView.classList.add('hidden');
