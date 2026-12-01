@@ -187,34 +187,61 @@ function applyMallAuthUI() {
   const loggedBox = document.getElementById('mall-auth-logged-box');
   const badge = document.getElementById('mall-auth-badge');
   const headerSel = document.getElementById('active-customer-select');
+  const custLabel = document.getElementById('mall-customer-display-name');
 
   if (isMallStaffAuthenticated) {
     if (btnAdmin) btnAdmin.classList.remove('hidden');
     if (guestBtns) guestBtns.classList.add('hidden');
     if (loggedBox) loggedBox.classList.remove('hidden');
     if (badge) badge.textContent = '🛡️ พนักงานห้าง (Staff)';
-    if (headerSel) headerSel.disabled = false;
+    // แสดงรายชื่อสมาชิก dropdown เฉพาะฝั่งแอดมิน/พนักงานเท่านั้น
+    if (headerSel) {
+      headerSel.classList.remove('hidden');
+      headerSel.disabled = false;
+    }
+    if (custLabel) custLabel.classList.add('hidden');
+    if (!activeCustomer && customersList.length) {
+      syncCustomerDropdown(customersList[0].customer_id);
+    }
   } else if (mallLoggedInCustomerId) {
     if (btnAdmin) btnAdmin.classList.add('hidden');
     if (guestBtns) guestBtns.classList.add('hidden');
     if (loggedBox) loggedBox.classList.remove('hidden');
+    if (headerSel) headerSel.classList.add('hidden');
+    if (custLabel) custLabel.classList.remove('hidden');
+
     const matched = customersList.find(c => String(c.customer_id) === String(mallLoggedInCustomerId));
     if (matched) {
       syncCustomerDropdown(matched.customer_id);
       if (badge) badge.textContent = `👤 ${matched.full_name}`;
-    } else if (badge) {
-      badge.textContent = '👤 สมาชิก Aura Privé';
+      if (custLabel) custLabel.textContent = `👑 ${matched.full_name}`;
+    } else {
+      if (badge) badge.textContent = '👤 สมาชิก Aura Privé';
+      if (custLabel) custLabel.textContent = '👑 สมาชิก Aura Privé';
     }
-    if (headerSel) headerSel.disabled = true;
     const adminView = document.getElementById('mall-view-admin');
     if (adminView && !adminView.classList.contains('hidden')) {
       switchMallRole('user');
     }
   } else {
+    // ลูกค้าทั่วไป (ยังไม่เข้าสู่ระบบ): ซ่อนรายชื่อสมาชิกทั้งหมด
+    activeCustomer = null;
     if (btnAdmin) btnAdmin.classList.add('hidden');
     if (guestBtns) guestBtns.classList.remove('hidden');
     if (loggedBox) loggedBox.classList.add('hidden');
-    if (headerSel) headerSel.disabled = false;
+    if (headerSel) headerSel.classList.add('hidden');
+    if (custLabel) {
+      custLabel.classList.remove('hidden');
+      custLabel.textContent = '👤 ลูกค้าทั่วไป (ยังไม่เข้าสู่ระบบ)';
+    }
+    const headerPts = document.getElementById('header-member-pts');
+    const uiPts = document.getElementById('ui-member-points');
+    const uiTier = document.getElementById('ui-member-tier');
+    if (headerPts) headerPts.textContent = '0';
+    if (uiPts) uiPts.textContent = '0 PTS';
+    if (uiTier) uiTier.textContent = 'Guest';
+    renderCampaignsAndWallet();
+
     const adminView = document.getElementById('mall-view-admin');
     if (adminView && !adminView.classList.contains('hidden')) {
       switchMallRole('user');

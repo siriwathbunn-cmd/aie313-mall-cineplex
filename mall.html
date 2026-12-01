@@ -125,17 +125,18 @@
         </div>
       </div>
 
-      <!-- Quick Member Status Pill -->
+      <!-- Quick Member Status Pill (ซ่อนรายชื่อสมาชิกจากลูกค้า แสดง dropdown เฉพาะพนักงาน/แอดมิน) -->
       <div class="flex items-center gap-2.5">
         <div class="text-right">
-          <div class="text-[10px] text-slate-400 uppercase tracking-wider">สมาชิกที่ใช้งาน</div>
+          <div class="text-[10px] text-slate-400 uppercase tracking-wider">สถานะผู้ใช้งาน</div>
+          <span id="mall-customer-display-name" class="text-xs font-bold text-slate-900">👤 ลูกค้าทั่วไป (ยังไม่เข้าสู่ระบบ)</span>
           <select id="active-customer-select" onchange="handleCustomerChange()"
-            class="text-xs font-bold text-slate-900 bg-transparent focus:outline-none cursor-pointer">
+            class="hidden text-xs font-bold text-slate-900 bg-slate-100 border border-slate-300 rounded px-2 py-0.5 focus:outline-none cursor-pointer">
             <option value="1">Somchai Prasert</option>
           </select>
         </div>
         <div class="bg-slate-950 text-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold">
-          <span id="header-member-pts">450</span> PTS
+          <span id="header-member-pts">0</span> PTS
         </div>
       </div>
     </div>
