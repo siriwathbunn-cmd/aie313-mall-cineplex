@@ -156,6 +156,8 @@ async function loadAllMallData() {
     renderCampaignsAndWallet();
     renderParkingTable();
     renderAdminDashboard();
+    initMallAdminAnalyticsFilters();
+    renderMallAdminAnalytics();
   } catch (err) {
     console.error('Error loading mall data:', err);
   }
@@ -1561,6 +1563,129 @@ function subscribeNewsletter(e) {
   if (input && input.value) {
     showToast(`สมัครรับข่าวสารโปรโมชั่นสำหรับ ${input.value} เรียบร้อยแล้ว`);
     input.value = '';
+  }
+}
+
+function initMallAdminAnalyticsFilters() {
+  const storeSel = document.getElementById('filter-mall-store');
+  const custSel = document.getElementById('filter-mall-customer');
+  if (storeSel) {
+    const prev = storeSel.value || 'ALL';
+    storeSel.innerHTML = `<option value="ALL">ทุกร้านค้าในห้าง</option>` +
+      storesList.map(s => `<option value="${s.store_id}">${s.store_number} - ${s.name}</option>`).join('');
+    storeSel.value = prev;
+  }
+  if (custSel) {
+    const prev = custSel.value || 'ALL';
+    custSel.innerHTML = `<option value="ALL">สมาชิกทุกคน</option>` +
+      customersList.map(c => `<option value="${c.customer_id}">#${c.customer_id} ${c.full_name}</option>`).join('');
+    custSel.value = prev;
+  }
+}
+
+function renderMallAdminAnalytics() {
+  const storeFilter = document.getElementById('filter-mall-store')?.value || 'ALL';
+  const custFilter = document.getElementById('filter-mall-customer')?.value || 'ALL';
+  const couponStatusFilter = document.getElementById('filter-mall-coupon-status')?.value || 'ALL';
+
+  const filteredReceipts = receiptsList.filter(r => {
+    const okStore = storeFilter === 'ALL' || String(r.store_id) === String(storeFilter);
+    const okCust = custFilter === 'ALL' || String(r.customer_id) === String(custFilter);
+    return okStore && okCust;
+  });
+
+  const filteredCoupons = couponsList.filter(c => {
+    const okCust = custFilter === 'ALL' || String(c.customer_id) === String(custFilter);
+    const okStatus =
+      couponStatusFilter === 'ALL' ||
+      (couponStatusFilter === 'USED' && c.is_used) ||
+      (couponStatusFilter === 'UNUSED' && !c.is_used);
+    return okCust && okStatus;
+  });
+
+  const totalSpend = filteredReceipts.reduce((sum, r) => sum + Number(r.total_spend || 0), 0);
+  const totalPts = filteredReceipts.reduce((sum, r) => sum + Number(r.points_earned || 0), 0);
+  const usedCoupons = filteredCoupons.filter(c => c.is_used);
+  const totalDiscount = usedCoupons.reduce((sum, c) => sum + Number(c.mall_campaigns?.discount_value || 0), 0);
+
+  const elCount = document.getElementById('mall-stat-receipt-count');
+  const elSpend = document.getElementById('mall-stat-receipt-spend');
+  const elPts = document.getElementById('mall-stat-points-earned');
+  const elIssued = document.getElementById('mall-stat-coupons-issued');
+  const elUsed = document.getElementById('mall-stat-coupons-used');
+  const elDisc = document.getElementById('mall-stat-coupon-discount');
+
+  if (elCount) elCount.textContent = `${filteredReceipts.length} บิล`;
+  if (elSpend) elSpend.textContent = `ยอดซื้อรวม ${totalSpend.toLocaleString('en-US', { minimumFractionDigits: 2 })} ฿`;
+  if (elPts) elPts.textContent = `+${totalPts.toLocaleString()} PTS`;
+  if (elIssued) elIssued.textContent = `${filteredCoupons.length} ใบ`;
+  if (elUsed) elUsed.textContent = `ใช้แล้ว ${usedCoupons.length} ใบ / คงเหลือ ${filteredCoupons.length - usedCoupons.length} ใบ`;
+  if (elDisc) elDisc.textContent = `${totalDiscount.toLocaleString()} ฿`;
+
+  const recTableEl = document.getElementById('admin-receipts-analytics-table');
+  if (recTableEl) {
+    if (!filteredReceipts.length) {
+      recTableEl.innerHTML = `<div class="p-4 text-xs text-slate-400 text-center">ไม่พบรายการใบเสร็จตามเงื่อนไข</div>`;
+    } else {
+      recTableEl.innerHTML = `
+        <table class="min-w-full text-[11px] text-left">
+          <thead class="bg-slate-900 text-slate-300 sticky top-0">
+            <tr>
+              <th class="px-3 py-2">เลขที่ใบเสร็จ</th>
+              <th class="px-3 py-2">ลูกค้า</th>
+              <th class="px-3 py-2">ร้านค้า</th>
+              <th class="px-3 py-2 text-right">ยอดซื้อ (฿)</th>
+              <th class="px-3 py-2 text-right">แต้มที่ได้</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 bg-slate-950 text-slate-200">
+            ${filteredReceipts.slice(0, 20).map(r => `
+              <tr>
+                <td class="px-3 py-2 font-mono text-amber-300">${r.receipt_number}</td>
+                <td class="px-3 py-2">${r.customer_profiles?.full_name || `#${r.customer_id}`}</td>
+                <td class="px-3 py-2">${r.mall_stores?.name || '-'}</td>
+                <td class="px-3 py-2 text-right font-semibold">${Number(r.total_spend).toLocaleString()}</td>
+                <td class="px-3 py-2 text-right font-bold text-emerald-400">+${Number(r.points_earned).toLocaleString()}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+  }
+
+  const cpTableEl = document.getElementById('admin-coupons-analytics-table');
+  if (cpTableEl) {
+    if (!filteredCoupons.length) {
+      cpTableEl.innerHTML = `<div class="p-4 text-xs text-slate-400 text-center">ไม่พบรายการคูปองตามเงื่อนไข</div>`;
+    } else {
+      cpTableEl.innerHTML = `
+        <table class="min-w-full text-[11px] text-left">
+          <thead class="bg-slate-900 text-slate-300 sticky top-0">
+            <tr>
+              <th class="px-3 py-2">รหัสคูปอง</th>
+              <th class="px-3 py-2">แคมเปญส่วนลด</th>
+              <th class="px-3 py-2 text-right">มูลค่า (฿)</th>
+              <th class="px-3 py-2 text-center">สถานะ</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800 bg-slate-950 text-slate-200">
+            ${filteredCoupons.slice(0, 20).map(c => `
+              <tr>
+                <td class="px-3 py-2 font-mono text-indigo-300">${c.coupon_code}</td>
+                <td class="px-3 py-2">${c.mall_campaigns?.title || '-'}</td>
+                <td class="px-3 py-2 text-right font-bold text-amber-300">${Number(c.mall_campaigns?.discount_value || 0).toLocaleString()}</td>
+                <td class="px-3 py-2 text-center">
+                  ${c.is_used
+                    ? '<span class="px-2 py-0.5 rounded-full bg-rose-900/60 text-rose-300 text-[10px] font-bold">ใช้แล้ว</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 text-[10px] font-bold">พร้อมใช้</span>'}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
   }
 }
 

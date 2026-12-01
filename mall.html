@@ -399,6 +399,79 @@
         </div>
       </section>
 
+      <!-- 1.5 FILTERABLE RECEIPT, POINTS & COUPON ANALYTICS (สไตล์เดียวกับ Admin โรงหนัง) -->
+      <section class="bg-slate-950 text-slate-100 border border-slate-800 p-6 sm:p-8 rounded-2xl shadow-xl space-y-5">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-bold text-amber-400">📈 รายงานใบเสร็จ รายการซื้อ แต้มสะสม & ยอดใช้คูปอง (Receipt & Coupon Analytics)</h2>
+            <p class="text-xs text-slate-400">กรองดูตัวอย่างใบเสร็จ แต้มที่ลูกค้าได้รับ และยอดแลก/ใช้คูปองส่วนลดแบบเรียลไทม์จาก Supabase</p>
+          </div>
+          <button onclick="renderMallAdminAnalytics()"
+            class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🔄 อัปเดตสถิติ</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-900 border border-slate-800 p-4 rounded-xl">
+            <span class="text-[11px] text-slate-400 block">ใบเสร็จที่ตรงเงื่อนไข (Receipts)</span>
+            <span id="mall-stat-receipt-count" class="text-2xl font-extrabold text-white mt-1 block">0 บิล</span>
+            <span id="mall-stat-receipt-spend" class="text-xs text-amber-400 font-semibold">ยอดซื้อรวม 0 ฿</span>
+          </div>
+          <div class="bg-emerald-950/40 border border-emerald-500/30 p-4 rounded-xl">
+            <span class="text-[11px] text-emerald-300 block">⭐ แต้มที่แจกรวม (Points Earned)</span>
+            <span id="mall-stat-points-earned" class="text-2xl font-extrabold text-emerald-300 mt-1 block">0 PTS</span>
+            <span class="text-xs text-emerald-200/80">จากใบเสร็จที่กรอง</span>
+          </div>
+          <div class="bg-indigo-950/50 border border-indigo-500/30 p-4 rounded-xl">
+            <span class="text-[11px] text-indigo-300 block">🎟️ คูปองที่แลกทั้งหมด (Issued)</span>
+            <span id="mall-stat-coupons-issued" class="text-2xl font-extrabold text-indigo-300 mt-1 block">0 ใบ</span>
+            <span id="mall-stat-coupons-used" class="text-xs text-indigo-200/80">ใช้แล้ว 0 ใบ</span>
+          </div>
+          <div class="bg-rose-950/40 border border-rose-500/30 p-4 rounded-xl">
+            <span class="text-[11px] text-rose-300 block">💸 ยอดส่วนลดคูปองรวม</span>
+            <span id="mall-stat-coupon-discount" class="text-2xl font-extrabold text-rose-300 mt-1 block">0 ฿</span>
+            <span class="text-xs text-rose-200/80">จากแคมเปญข้ามระบบ</span>
+          </div>
+        </div>
+
+        <!-- Filter Dropdowns -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-900/90 p-4 rounded-xl border border-slate-800">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">กรองตามร้านค้า (Store)</label>
+            <select id="filter-mall-store" onchange="renderMallAdminAnalytics()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="ALL">ทุกร้านค้าในห้าง</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">กรองตามลูกค้าสมาชิก (Customer)</label>
+            <select id="filter-mall-customer" onchange="renderMallAdminAnalytics()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="ALL">สมาชิกทุกคน</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">กรองสถานะคูปอง (Coupon Status)</label>
+            <select id="filter-mall-coupon-status" onchange="renderMallAdminAnalytics()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="ALL">ทั้งหมด (พร้อมใช้ + ใช้แล้ว)</option>
+              <option value="USED">เฉพาะคูปองที่ใช้แล้ว</option>
+              <option value="UNUSED">เฉพาะคูปองที่ยังไม่ใช้</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-amber-300 uppercase tracking-wider">🧾 ตัวอย่างใบเสร็จ & แต้มที่ได้รับ (store_receipts)</h3>
+            <div class="overflow-x-auto max-h-64 rounded-xl border border-slate-700" id="admin-receipts-analytics-table">กำลังโหลด...</div>
+          </div>
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold text-indigo-300 uppercase tracking-wider">🎟️ รายการแลกและใช้คูปองส่วนลด (customer_coupons)</h3>
+            <div class="overflow-x-auto max-h-64 rounded-xl border border-slate-700" id="admin-coupons-analytics-table">กำลังโหลด...</div>
+          </div>
+        </div>
+      </section>
+
       <!-- 2. STORE FINANCIAL PERFORMANCE & CATEGORY REVENUE -->
       <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Category Breakdown -->
