@@ -1002,23 +1002,89 @@ async function handleMallBotSubmit(e) {
   } catch (_) {}
 }
 
+function buildStoreDirectionText(store) {
+  const zoneName = store.mall_zones?.zone_name || 'Main Atrium';
+  const sameFloorOthers = storesList.filter(s => String(s.floor_level) === String(store.floor_level) && s.store_id !== store.store_id);
+  const neighbor = sameFloorOthers.length ? sameFloorOthers[store.store_id % sameFloorOthers.length].name : 'โถงลิฟต์กลาง';
+  return `ร้าน <strong>${store.name}</strong> (${store.store_number}) อยู่ที่ <strong>ชั้น ${store.floor_level} โซน ${zoneName}</strong> ค่ะ หากขึ้นบันไดเลื่อนมาแล้ว เดินตรงไปทางโซน ${zoneName} ร้านจะอยู่ใกล้กับ <strong>${neighbor}</strong> ค่ะ`;
+}
+
 async function resolveSmartMallBot(question) {
   const q = question.toLowerCase();
 
-  // 0. ห้ามเปิดเผยว่าเป็น AI / บอท
+  // 0. กรณีฉุกเฉิน / ของหาย / เด็กหลง / ร้องเรียน / ติดต่อเจ้าหน้าที่ (Escalation)
+  if (/(ของหาย|ลืมของ|ทำหาย|เด็กหลง|พลัดหลง|อุบัติเหตุ|เป็นลม|ฉุกเฉิน|ร้องเรียน|ติดต่อเจ้าหน้าที่|ติดต่อแอดมิน)/.test(q)) {
+    return {
+      answer: `
+        <p>หากเป็นเรื่องเร่งด่วน สามารถติดต่อแผนกรักษาความปลอดภัยหรือเคาน์เตอร์ประชาสัมพันธ์ <strong>ชั้น 1</strong> โทร <strong>02-999-8888</strong> หรือพิมพ์ <strong>"ติดต่อแอดมิน"</strong> เพื่อให้เจ้าหน้าที่ดูแลทันทีได้เลยค่ะ</p>
+        <p>หากสะดวก รบกวนแจ้งจุดที่พบเหตุหรือรายละเอียดเพิ่มเติมไว้ได้เลยนะคะ น้องออร่าจะรีบประสานงานเจ้าหน้าที่ให้ทันทีค่ะ</p>
+      `,
+      sql: `-- Emergency / Escalation Protocol`,
+      tableHtml: ''
+    };
+  }
+
+  // 0.1 ห้ามเปิดเผยว่าเป็น AI / บอท
   if (/(เป็น\s*ai|เป็นบอท|บอทไหม|หุ่นยนต์|ปัญญาประดิษฐ์|คนจริงไหม|chatgpt|gemini)/i.test(q)) {
     return {
-      answer: `<p>คนจริงๆ ค่าา 😂 น้องออร่าแอดมินประจำห้าง Aura Avenue เองค่า</p><p>ว่าแต่วันนี้อยากให้ช่วยแนะนำโซนเดินเที่ยว หรือตามหาร้านไหนบอกได้เลยนะคะ 😊</p>`,
+      answer: `<p>น้องออร่าเป็นพนักงานต้อนรับ (Smart Concierge) ประจำเคาน์เตอร์ประชาสัมพันธ์ของ Aura Avenue ค่ะ 😊 มีข้อมูลร้านค้า โซน หรือบริการส่วนไหนให้ช่วยดูแลแจ้งได้เลยนะคะ</p>`,
       sql: `-- Human persona guard`,
       tableHtml: ''
     };
   }
 
-  // 0.1 จับอารมณ์หงุดหงิด / บ่น
-  if (/(ช้าจัง|รอนาน|หงุดหงิด|โมโห|เซ็ง|แย่มาก|ห่วย|หลงทาง|หาไม่เจอ)/.test(q)) {
+  // 0.2 ห้องน้ำ / ห้องแม่และเด็ก / รถเข็น / จุดบริการลูกค้า
+  if (/(ห้องน้ำ|ปวดท้อง|restroom|ห้องแม่และเด็ก|ให้นม|รถเข็น|wheelchair|ประชาสัมพันธ์|information|ธนาคาร)/.test(q)) {
+    if (/(ห้องน้ำ|ปวดท้อง|restroom|ห้องแม่และเด็ก|ให้นม)/.test(q)) {
+      return {
+        answer: `<p>ห้องน้ำและห้องแม่และเด็กที่ใกล้ที่สุดจะอยู่บริเวณ <strong>โถงลิฟต์ฝั่งทิศเหนือและทิศใต้ของทุกชั้น</strong> ค่ะ ให้มองหาป้ายสัญลักษณ์ Restroom สีขาว-ดำ บริเวณด้านหลังบันไดเลื่อนได้เลยนะคะ</p>`,
+        sql: `-- Facilities: Restroom & Nursing Room`,
+        tableHtml: ''
+      };
+    }
     return {
-      answer: `<p>ต้องขอโทษมากๆ เลยค่ะ 🙏 เข้าใจเลยว่าเดินหาแล้วมันเหนื่อย เดี๋ยวน้องออร่าช่วยบอกทางให้เดี๋ยวนี้เลยนะคะ</p><p>ตอนนี้กำลังอยู่แถวชั้นไหน หรืออยากไปร้านอะไร บอกน้องออร่าได้เลยค่า</p>`,
-      sql: `-- Empathy response`,
+      answer: `
+        <p><strong>เคาน์เตอร์ประชาสัมพันธ์ (Information Counter)</strong> และจุดบริการยืมรถเข็น อยู่ที่ <strong>ชั้น 1 โซน Fashion Avenue (ใกล้ประตูทางเข้าหลักและ Central Food Hall)</strong> ค่ะ</p>
+        <p>คุณลูกค้าสามารถติดต่อประทับตราจอดรถ สอบถามเส้นทาง หรือแจ้งขอความช่วยเหลือได้ตลอดเวลาทำการเลยนะคะ</p>
+      `,
+      sql: `-- Facilities: Information Counter & Wheelchair`,
+      tableHtml: ''
+    };
+  }
+
+  // 0.3 เวลาเปิด-ปิด / การเดินทาง (BTS, MRT, รถส่วนตัว) / EV Charger
+  if (/(เปิดกี่โมง|ปิดกี่โมง|เวลาทำการ|เวลาเปิด|เวลาปิด|เดินทาง|bts|mrt|รถไฟฟ้า|มาไง|มายังไง|ev|ชาร์จรถ)/.test(q)) {
+    if (/(ev|ชาร์จรถ)/.test(q)) {
+      return {
+        answer: `<p>จุดชาร์จรถไฟฟ้า (<strong>EV Charger</strong>) ให้บริการอยู่ที่ <strong>ลานจอดรถชั้น B1 โซน A</strong> (ใกล้ทางเข้าลิฟต์โดยสารฝั่งทิศเหนือ) ค่ะ สามารถสแกนใช้งานผ่านแอปพลิเคชันหน้าตู้ชาร์จได้เลยนะคะ</p>`,
+        sql: `-- Facilities: EV Charger`,
+        tableHtml: ''
+      };
+    }
+    if (/(เดินทาง|bts|mrt|รถไฟฟ้า|มาไง|มายังไง)/.test(q)) {
+      return {
+        answer: `
+          <p>คุณลูกค้าสามารถเดินทางมาที่ <strong>Aura Avenue</strong> ได้สะดวกหลายช่องทางเลยค่ะ:</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>รถไฟฟ้า BTS / MRT:</strong> เดินเชื่อมทางออกสกายวอล์กเข้าสู่ <strong>ชั้น 1 โซน Fashion Avenue</strong> ได้โดยตรงค่ะ</li>
+            <li><strong>รถยนต์ส่วนตัว:</strong> ขับเข้าอาคารจอดรถได้จากถนนสายหลัก จอดฟรี 2 ชั่วโมงแรก (ชั่วโมงถัดไป 20 บาท) ค่ะ</li>
+          </ul>
+          <p>ต้องการสอบถามเรื่องสิทธิ์จอดรถฟรีเพิ่มเติมไหมคะ?</p>
+        `,
+        sql: `-- General Info: Directions`,
+        tableHtml: ''
+      };
+    }
+    return {
+      answer: `
+        <p>เวลาทำการของศูนย์การค้า <strong>Aura Avenue</strong> มีดังนี้ค่ะ:</p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li><strong>วันจันทร์ - ศุกร์:</strong> เวลา 10:30 - 21:30 น.</li>
+          <li><strong>วันเสาร์ - อาทิตย์ และวันหยุดนักขัตฤกษ์:</strong> เวลา 10:00 - 22:00 น.</li>
+        </ul>
+        <p>วันนี้คุณลูกค้าวางแผนแวะมาช้อปหรือทานอาหารโซนไหนเป็นพิเศษไหมคะ?</p>
+      `,
+      sql: `-- General Info: Opening Hours`,
       tableHtml: ''
     };
   }
@@ -1028,7 +1094,7 @@ async function resolveSmartMallBot(question) {
     const top5 = [...storePerformanceList].sort((a, b) => Number(b.total_revenue) - Number(a.total_revenue)).slice(0, 5);
     const sql = `SELECT store_number, store_name, category_name, receipt_count, total_revenue FROM v_store_performance_summary ORDER BY total_revenue DESC LIMIT 5;`;
     const answer = top5.length
-      ? `<p>ร้านค้าที่ทำรายได้สูงสุดอันดับ 1 ตอนนี้คือ <strong>${top5[0].store_name}</strong> ยอดขายรวม <strong>${Number(top5[0].total_revenue).toLocaleString()} บาท</strong> ค่า รองลงมาเป็น ${top5[1]?.store_name || '-'} (${Number(top5[1]?.total_revenue || 0).toLocaleString()} บาท)</p>`
+      ? `<p>ร้านค้าที่ทำรายได้สูงสุดอันดับ 1 คือ <strong>${top5[0].store_name}</strong> มียอดขายรวม <strong>${Number(top5[0].total_revenue).toLocaleString()} บาท</strong> รองลงมาคือ ${top5[1]?.store_name || '-'} (${Number(top5[1]?.total_revenue || 0).toLocaleString()} บาท) ค่ะ</p>`
       : '<p>ยังไม่มีข้อมูลยอดขายร้านค้าในระบบค่ะ</p>';
     const tableHtml = buildMiniTable(['รหัส', 'ร้านค้า', 'หมวดหมู่', 'บิล', 'รายได้รวม (฿)'], top5.map(s => [
       s.store_number, s.store_name, s.category_name, s.receipt_count, Number(s.total_revenue).toLocaleString('en-US', { minimumFractionDigits: 2 })
@@ -1041,7 +1107,7 @@ async function resolveSmartMallBot(question) {
     const topProds = [...productsList].sort((a, b) => Number(b.price) - Number(a.price)).slice(0, 5);
     const sql = `SELECT sp.product_code, sp.name, ms.name AS store_name, sp.price FROM store_products sp JOIN mall_stores ms ON sp.store_id = ms.store_id ORDER BY sp.price DESC LIMIT 5;`;
     const answer = topProds.length
-      ? `<p>นี่เลยค่า สินค้าไฮไลต์มูลค่าสูงสุด 5 อันดับแรกในห้างตอนนี้ ✨</p>`
+      ? `<p>รายการสินค้าไฮไลต์ที่มีมูลค่าสูงสุด 5 อันดับแรกในศูนย์การค้าแสดงในตารางด้านล่างค่ะ</p>`
       : '<p>ไม่พบข้อมูลสินค้าค่ะ</p>';
     const tableHtml = buildMiniTable(['SKU', 'ชื่อสินค้า', 'ร้านค้า', 'ราคา (฿)'], topProds.map(p => [
       p.product_code || '-', p.name, p.mall_stores?.name || '-', Number(p.price).toLocaleString('en-US', { minimumFractionDigits: 2 })
@@ -1059,7 +1125,7 @@ async function resolveSmartMallBot(question) {
     const rows = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
     const sql = `SELECT sc.name AS category_name, SUM(sr.total_spend) AS total_revenue FROM store_receipts sr JOIN mall_stores ms ON sr.store_id = ms.store_id JOIN store_categories sc ON ms.category_id = sc.category_id GROUP BY sc.name ORDER BY total_revenue DESC;`;
     const answer = rows.length
-      ? `<p>หมวดหมู่ที่ทำรายได้สูงสุดตอนนี้คือ <strong>${rows[0][0]}</strong> มียอดขายรวม <strong>${rows[0][1].toLocaleString('en-US', { minimumFractionDigits: 2 })} บาท</strong> ค่า</p>`
+      ? `<p>หมวดหมู่ที่สร้างรายได้สูงสุดให้ศูนย์การค้าคือ <strong>${rows[0][0]}</strong> มียอดขายรวม <strong>${rows[0][1].toLocaleString('en-US', { minimumFractionDigits: 2 })} บาท</strong> ค่ะ</p>`
       : '<p>ไม่พบข้อมูลหมวดหมู่ค่ะ</p>';
     const tableHtml = buildMiniTable(['หมวดหมู่ธุรกิจ', 'รายได้รวม (฿)'], rows.map(([k, v]) => [k, v.toLocaleString('en-US', { minimumFractionDigits: 2 })]));
     return { answer, sql, tableHtml };
@@ -1068,16 +1134,16 @@ async function resolveSmartMallBot(question) {
   // 4. แนะนำโซนและมุมต่างๆ ภาพรวมทั้งห้าง (ดึงสดจาก mall_zones)
   if (q.includes('แนะนำสถานที่') || q.includes('แนะนำโซน') || q.includes('มุมต่างๆ') || q.includes('แผนผัง') || q.includes('มีอะไรบ้าง') || q.includes('เดินเที่ยว') || q.includes('เดินเล่น')) {
     const sql = `SELECT zone_code, zone_name, floor_level FROM mall_zones ORDER BY floor_level ASC;`;
-    const rows = zonesList.map(z => {
+    const listItems = zonesList.map(z => {
       const guide = ZONE_SPOT_GUIDE[z.zone_code] || { icon: '🏬', highlight: '-' };
-      return [`ชั้น ${z.floor_level}`, `${guide.icon} ${z.zone_name}`, guide.highlight];
-    });
+      return `<li><strong>ชั้น ${z.floor_level} • ${z.zone_name}:</strong> ${guide.highlight}</li>`;
+    }).join('');
     const answer = `
-      <p>จริงๆ แล้วห้าง Aura Avenue แบ่งเป็น <strong>${zonesList.length} โซนหลัก</strong> ตั้งแต่ชั้น 1 ถึงชั้น 5 เดินง่ายมากเลยค่า 😊</p>
-      <p>แอบกระซิบว่าถ้าชอบชิลๆ แนะนำชั้น 3 (โซนคาเฟ่-ของอร่อย) กับชั้น 4 (มุมหนังสือ-ไลฟ์สไตล์) เลยนะคะ วันนี้ตั้งใจมาเดินแนวไหนเป็นพิเศษไหมคะ?</p>
+      <p>ศูนย์การค้า <strong>Aura Avenue</strong> แบ่งออกเป็น <strong>${zonesList.length} โซนหลัก</strong> ดังนี้ค่ะ:</p>
+      <ul class="list-disc pl-5 space-y-1 text-xs">${listItems}</ul>
+      <p>คุณลูกค้าสนใจเดินโซนไหน หรือมองหาร้านประเภทไหนเป็นพิเศษไหมคะ?</p>
     `;
-    const tableHtml = buildMiniTable(['ชั้น', 'ชื่อโซน', 'มุมไฮไลต์'], rows);
-    return { answer, sql, tableHtml };
+    return { answer, sql, tableHtml: '' };
   }
 
   // 5. ถามตามชั้น (ชั้น 1 / ชั้น 2 / ชั้น 3 / ชั้น 4 / ชั้น 5)
@@ -1089,20 +1155,39 @@ async function resolveSmartMallBot(question) {
     const sql = `SELECT ms.store_number, ms.name, mz.zone_name FROM mall_stores ms JOIN mall_zones mz ON ms.zone_id = mz.zone_id WHERE ms.floor_level = '${fl}';`;
     const zoneNames = floorZones.map(z => z.zone_name).join(' และ ') || `ชั้น ${fl}`;
     const answer = `
-      <p>อ๋อ <strong>ชั้น ${fl}</strong> จะเป็นโซน <strong>${zoneNames}</strong> ค่า มีทั้งหมด ${floorStores.length} ร้านเลย</p>
-      <p>อยากให้น้องออร่าแนะนำร้านเด็ดในชั้นนี้ หรือดูชั้นอื่นต่อดีคะ? 😊</p>
+      <p><strong>ชั้น ${fl}</strong> เป็นโซน <strong>${zoneNames}</strong> ค่ะ มีร้านค้าทั้งหมด ${floorStores.length} ร้านตามรายการด้านล่างเลยนะคะ</p>
+      <p>สนใจดูเส้นทางไปร้านไหนในชั้นนี้เป็นพิเศษไหมคะ?</p>
     `;
     const tableHtml = buildMiniTable(['ห้อง', 'ร้านค้า', 'โซน'], floorStores.map(s => [s.store_number, s.name, s.mall_zones?.zone_name || '-']));
     return { answer, sql, tableHtml };
   }
 
-  // 6. แนะนำมุมกินข้าว / คาเฟ่ / ของหวาน / หิว / นั่งชิล
-  if (/(หิว|กินอะไร|อาหาร|คาเฟ่|กาแฟ|ของหวาน|นั่งชิล|ชาบู|ปิ้งย่าง|ขนม)/.test(q)) {
+  // 6. แนะนำร้านอาหาร / ชาบู / ปิ้งย่าง / คาเฟ่ / ของหวาน (จัดกลุ่มแบบ Bullet Points + ถามคัดกรอง)
+  if (/(หิว|กินอะไร|อาหาร|คาเฟ่|กาแฟ|ของหวาน|นั่งชิล|ชาบู|สุกี้|ปิ้งย่าง|ญี่ปุ่น|ขนม)/.test(q)) {
     const diningStores = storesList.filter(s => s.mall_zones?.zone_code === 'ZN-DINING-3' || s.store_categories?.name === 'Food & Beverages');
     const sql = `SELECT store_number, name, floor_level FROM mall_stores WHERE floor_level = '3' AND is_active = true;`;
+    if (/(ชาบู|สุกี้)/.test(q)) {
+      return {
+        answer: `
+          <p>ที่ Aura Avenue มีร้านชาบูและสุกี้ยากี้แนะนำตามนี้เลยค่ะ:</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>MK Restaurants (ST-301):</strong> ชั้น 3 โซน Gourmet Terrace & Dining (ใกล้บันไดเลื่อนหลัก)</li>
+            <li><strong>Shabushi Buffet (ST-302):</strong> ชั้น 3 โซน Gourmet Terrace & Dining (ติดกับ MK Restaurants)</li>
+          </ul>
+          <p>คุณลูกค้าสนใจดูรายละเอียดหรือเส้นทางไปร้านไหนเป็นพิเศษไหมคะ?</p>
+        `,
+        sql,
+        tableHtml: ''
+      };
+    }
     const answer = `
-      <p>ถ้าหิวหรือหามุมนั่งชิล ขึ้นไป <strong>ชั้น 3 โซน Gourmet Terrace & Dining</strong> ได้เลยค่า 🍽️</p>
-      <p>มีครบทั้งมื้อหนักอย่าง MK, Shabushi, Bar B Q Plaza, Fuji, Sizzler หรือจะนั่งชิลจิบกาแฟ-กินขนมที่ Starbucks, After You, Swensens ก็เลิศเลย แอบกระซิบว่าโซนนี้ได้แต้มคูณ <strong>x1.20</strong> ด้วยนะคะ ปกติชอบสายบุฟเฟ่ต์หรือคาเฟ่ดีคะ?</p>
+      <p>โซนร้านอาหารและคาเฟ่จะอยู่ที่ <strong>ชั้น 3 โซน Gourmet Terrace & Dining</strong> ค่ะ (สมาชิก Aura Privé รับแต้มคูณ <strong>x1.20</strong>):</p>
+      <ul class="list-disc pl-5 space-y-1 text-xs">
+        <li><strong>ชาบู / สุกี้ / ปิ้งย่าง:</strong> MK Restaurants, Shabushi Buffet, Bar B Q Plaza</li>
+        <li><strong>อาหารญี่ปุ่น / สเต็ก:</strong> Fuji Japanese Restaurant, Sizzler Grill</li>
+        <li><strong>คาเฟ่ & ของหวานนั่งชิล:</strong> Starbucks Coffee, Swensens Ice Cream, After You Dessert Cafe</li>
+      </ul>
+      <p>สนใจเป็นอาหารประเภทไหนดีคะ เช่น ชาบู ปิ้งย่าง อาหารญี่ปุ่น หรือคาเฟ่?</p>
     `;
     const tableHtml = buildMiniTable(['ห้อง', 'ร้านอาหาร / คาเฟ่', 'ชั้น'], diningStores.map(s => [s.store_number, s.name, `ชั้น ${s.floor_level}`]));
     return { answer, sql, tableHtml };
@@ -1113,8 +1198,12 @@ async function resolveSmartMallBot(question) {
     const fashStores = storesList.filter(s => String(s.floor_level) === '1');
     const sql = `SELECT store_number, name, floor_level FROM mall_stores WHERE floor_level = '1' AND is_active = true;`;
     const answer = `
-      <p>สายช้อปต้องเริ่มที่ <strong>ชั้น 1 โซน Fashion Avenue Zone A</strong> เลยค่า 👗</p>
-      <p>รวมแบรนด์ฮิตอย่าง Zara, H&M, Uniqlo, Gentlewoman, Pomelo ไว้ครบ แถมมี Muji Minimal กับ Central Food Hall อยู่ชั้นเดียวกันด้วย กำลังมองหาเสื้อผ้าสไตล์ไหนอยู่คะ?</p>
+      <p>โซนแฟชั่นและซูเปอร์มาร์เก็ตอยู่ที่ <strong>ชั้น 1 โซน Fashion Avenue Zone A</strong> ค่ะ มีแบรนด์ชั้นนำครบเลย:</p>
+      <ul class="list-disc pl-5 space-y-1 text-xs">
+        <li><strong>แฟชั่น:</strong> Zara Studio, H&M Flagship, Uniqlo Essentials, Gentlewoman, Pomelo Fashion</li>
+        <li><strong>ซูเปอร์มาร์เก็ต & ไลฟ์สไตล์:</strong> Central Food Hall, Muji Minimal</li>
+      </ul>
+      <p>คุณลูกค้ากำลังมองหาแบรนด์ไหนเป็นพิเศษไหมคะ?</p>
     `;
     const tableHtml = buildMiniTable(['ห้อง', 'ร้านค้า', 'โซน'], fashStores.map(s => [s.store_number, s.name, s.mall_zones?.zone_name || '-']));
     return { answer, sql, tableHtml };
@@ -1125,8 +1214,8 @@ async function resolveSmartMallBot(question) {
     const techStores = storesList.filter(s => s.mall_zones?.zone_code === 'ZN-TECH-2' || s.store_categories?.name === 'Electronics & IT');
     const sql = `SELECT store_number, name, floor_level FROM mall_stores WHERE zone_id = 2 AND is_active = true;`;
     const answer = `
-      <p>เดินขึ้นไป <strong>ชั้น 2 โซน Digital & Gadget World</strong> ได้เลยค่า 💻</p>
-      <p>มีทั้ง iStudio, Samsung Experience, Banana IT, Sony Store และ JIB Computer ให้ลองเล่นของจริงเพียบเลย กำลังเล็งรุ่นไหนอยู่คะ?</p>
+      <p>โซนไอทีและแกดเจ็ตอยู่ที่ <strong>ชั้น 2 โซน Digital & Gadget World</strong> ค่ะ มีร้านชั้นนำอย่าง iStudio, Samsung Experience, Banana IT, Sony Store และ JIB Computer ให้เลือกชมครบเลยนะคะ</p>
+      <p>สนใจดูพิกัดร้านไหนเป็นพิเศษไหมคะ?</p>
     `;
     const tableHtml = buildMiniTable(['ห้อง', 'ร้านไอที', 'ชั้น'], techStores.map(s => [s.store_number, s.name, `ชั้น ${s.floor_level}`]));
     return { answer, sql, tableHtml };
@@ -1137,8 +1226,8 @@ async function resolveSmartMallBot(question) {
     const beautyStores = storesList.filter(s => s.mall_zones?.zone_code === 'ZN-BEAUTY-2' || s.store_categories?.name === 'Beauty & Spa');
     const sql = `SELECT store_number, name, floor_level FROM mall_stores WHERE zone_id = 3 AND is_active = true;`;
     const answer = `
-      <p>มุมสายบิวตี้อยู่ที่ <strong>ชั้น 2 โซน Beauty & Wellness Gallery</strong> ค่า 💄</p>
-      <p>มีครบทั้ง Sephora, Eveandboy, Boots, Watsons และ The Body Shop เลยนะคะ แถมได้แต้มคูณ <strong>x1.10</strong> ด้วย หาสกินแคร์หรือเมคอัพตัวไหนอยู่คะ?</p>
+      <p>โซนความงามและสกินแคร์อยู่ที่ <strong>ชั้น 2 โซน Beauty & Wellness Gallery</strong> ค่ะ มี Sephora Beauty, Eveandboy Concept, Boots, Watsons และ The Body Shop พร้อมรับแต้มคูณ <strong>x1.10</strong> นะคะ</p>
+      <p>กำลังมองหาแบรนด์ไหนเป็นพิเศษไหมคะ?</p>
     `;
     const tableHtml = buildMiniTable(['ห้อง', 'ร้านบิวตี้', 'ชั้น'], beautyStores.map(s => [s.store_number, s.name, `ชั้น ${s.floor_level}`]));
     return { answer, sql, tableHtml };
@@ -1149,8 +1238,7 @@ async function resolveSmartMallBot(question) {
     const entStores = storesList.filter(s => s.mall_zones?.zone_code === 'ZN-ENTERTAIN-4');
     const sql = `SELECT store_number, name, floor_level FROM mall_stores WHERE zone_id = 5 AND is_active = true;`;
     const answer = `
-      <p>ถ้าอยากหามุมเงียบๆ เดินดูหนังสือหรือหาของขวัญ แนะนำ <strong>ชั้น 4 โซน Entertainment & Play Zone</strong> เลยค่า 📚</p>
-      <p>มีทั้ง Kinokuniya Books, B2S Think Space, Loft Lifestyle และ Toys R Us บรรยากาศดีเดินเพลินมากค่ะ</p>
+      <p>มุมหนังสือ เครื่องเขียน ของขวัญ และของเล่น อยู่ที่ <strong>ชั้น 4 โซน Entertainment & Play Zone</strong> ค่ะ มี Kinokuniya Books, B2S Think Space, Loft Lifestyle และ Toys R Us ค่ะ</p>
     `;
     const tableHtml = buildMiniTable(['ห้อง', 'ร้านค้า', 'ชั้น'], entStores.map(s => [s.store_number, s.name, `ชั้น ${s.floor_level}`]));
     return { answer, sql, tableHtml };
@@ -1160,8 +1248,7 @@ async function resolveSmartMallBot(question) {
   if (/(ดูหนัง|โรงหนัง|ตั๋วหนัง|cineplex|imax|4dx)/.test(q)) {
     const sql = `SELECT zone_code, zone_name, floor_level FROM mall_zones WHERE floor_level = '5';`;
     const answer = `
-      <p>โรงภาพยนตร์ <strong>Grand Cineplex</strong> อยู่ที่ <strong>ชั้น 5 โซน Cineplex Grand Boulevard</strong> ค่า 🎬</p>
-      <p>มีครบทั้งโรง IMAX, 4DX และ Standard เลย แถมเอาแต้มจากห้างไปแลกคูปองลดค่าตั๋วได้ด้วยนะคะ <a href="index.html" class="text-sky-800 font-bold underline">คลิกไปเช็กรอบหนังตรงนี้ได้เลยค่า →</a></p>
+      <p>โรงภาพยนตร์ <strong>Grand Cineplex</strong> อยู่ที่ <strong>ชั้น 5 โซน Cineplex Grand Boulevard</strong> ค่ะ มีครบทั้งโรง IMAX, 4DX และ Standard <a href="index.html" class="text-sky-800 font-bold underline">คลิกเช็กรอบหนังและจองตั๋วที่นี่ได้เลยนะคะ →</a></p>
     `;
     return { answer, sql, tableHtml: '' };
   }
@@ -1173,45 +1260,46 @@ async function resolveSmartMallBot(question) {
     const usedThisMonth = getCustomerMonthlyRedeemedCount(c?.customer_id || 1);
     const sql = `SELECT cp.full_name, mt.tier_name, cp.current_points, mt.free_parking_hours, mt.benefits_description FROM customer_profiles cp JOIN membership_tiers mt ON cp.tier_id = mt.tier_id WHERE cp.customer_id = ${c?.customer_id || 1};`;
     const answer = `
-      <p>เดี๋ยวเช็กให้ค่า คุณ <strong>${c?.full_name}</strong> อยู่ระดับ <strong>${tier.tier_name || 'Classic'} Tier</strong> ตอนนี้มี <strong>${Number(c?.current_points || 0).toLocaleString()} คะแนน</strong> นะคะ ✨</p>
-      <p>ส่วนสิทธิ์จอดรถได้ฟรี <strong>${tier.free_parking_hours || 2} ชั่วโมง</strong> (${tier.benefits_description || 'สะสมแต้มอัตราปกติ'}) และใช้โควตาแลกคูปองเดือนนี้ไปแล้ว ${usedThisMonth}/${MONTHLY_COUPON_LIMIT} โค้ดค่า อยากดูแคมเปญแลกคูปองต่อเลยไหมคะ?</p>
+      <p>ข้อมูลสมาชิก <strong>Aura Privé</strong> ของคุณ <strong>${c?.full_name}</strong> (${tier.tier_name || 'Classic'} Tier) ค่ะ:</p>
+      <ul class="list-disc pl-5 space-y-1 text-xs">
+        <li><strong>คะแนนสะสมคงเหลือ:</strong> ${Number(c?.current_points || 0).toLocaleString()} คะแนน (ใช้โควตาแลกคูปองเดือนนี้ ${usedThisMonth}/${MONTHLY_COUPON_LIMIT} โค้ด)</li>
+        <li><strong>สิทธิ์จอดรถฟรี:</strong> ${tier.free_parking_hours || 2} ชั่วโมงแรก (ชั่วโมงถัดไป 20 บาท หรือช้อปครบ 500 บาท ประทับตราฟรีเพิ่มที่เคาน์เตอร์ประชาสัมพันธ์ ชั้น 1 ค่ะ)</li>
+        <li><strong>สิทธิประโยชน์เพิ่มเติม:</strong> ${tier.benefits_description || 'สะสมแต้มอัตราปกติ'}</li>
+      </ul>
     `;
     return { answer, sql, tableHtml: '' };
   }
 
   // 13. Campaigns
-  if (q.includes('แคมเปญ') || q.includes('โปรโมชั่น') || q.includes('คูปอง') || q.includes('ส่วนลด')) {
+  if (q.includes('แคมเปญ') || q.includes('โปรโมชั่น') || q.includes('โปรโมชัน') || q.includes('คูปอง') || q.includes('ส่วนลด')) {
     const sql = `SELECT title, points_required, discount_value, min_spend_required FROM mall_campaigns ORDER BY points_required ASC;`;
     const answer = `
-      <p>ตอนนี้มีแคมเปญแลกคูปองทั้งหมด <strong>${campaignsList.length} รายการ</strong> ค่า เอาไปใช้ลดค่าตั๋วหนังที่ Grand Cineplex ชั้น 5 ได้ทันทีเลย ✨</p>
-      <p>เล็งใบไหนไว้กดแลกที่หน้าแคมเปญได้เลยนะคะ (จำกัดเดือนละ ${MONTHLY_COUPON_LIMIT} โค้ดน้า)</p>
+      <p>โปรโมชันและแคมเปญแลกคูปองสำหรับสมาชิก <strong>Aura Privé</strong> ช่วงนี้มีทั้งหมด <strong>${campaignsList.length} รายการ</strong> ค่ะ (จำกัดแลกเดือนละ ${MONTHLY_COUPON_LIMIT} โค้ด นำไปลดค่าตั๋วหนังที่ชั้น 5 ได้ทันที):</p>
     `;
     const tableHtml = buildMiniTable(['ชื่อแคมเปญ', 'ใช้แต้ม', 'ส่วนลด (฿)'], campaignsList.map(c => [c.title, `${c.points_required} PTS`, Number(c.discount_value).toLocaleString()]));
     return { answer, sql, tableHtml };
   }
 
-  // 14. Store Directory Search
+  // 14. Store Directory Search ([ชื่อร้าน] -> [ชั้น] -> [โซน] -> [จุดสังเกตใกล้เคียง])
   const matchedStores = storesList.filter(s =>
     q.includes(s.name.toLowerCase()) ||
     s.name.toLowerCase().split(' ').some(word => word.length > 2 && q.includes(word))
   );
   if (matchedStores.length) {
     const sql = `SELECT store_number, name, floor_level FROM mall_stores WHERE is_active = true AND name ILIKE '%${matchedStores[0].name.split(' ')[0]}%';`;
-    const answer = `
-      <p>เจอแล้วค่า ร้าน <strong>${matchedStores[0].name}</strong> อยู่ที่ <strong>ชั้น ${matchedStores[0].floor_level}</strong> ห้อง <strong>${matchedStores[0].store_number}</strong> (${matchedStores[0].mall_zones?.zone_name || 'Aura Avenue'}) นะคะ 😊</p>
-      <p>ให้ช่วยหาร้านอื่นหรือแนะนำมุมใกล้ๆ ต่อไหมคะ?</p>
-    `;
+    const directionLines = matchedStores.slice(0, 3).map(s => `<p>${buildStoreDirectionText(s)}</p>`).join('');
+    const answer = `${directionLines}<p>คุณลูกค้าต้องการให้ช่วยนำทางไปร้านอื่นเพิ่มเติมไหมคะ?</p>`;
     const tableHtml = buildMiniTable(['เลขที่ร้าน', 'ชื่อแบรนด์ร้านค้า', 'ชั้น / โซน'], matchedStores.map(s => [s.store_number, s.name, `ชั้น ${s.floor_level} • ${s.mall_zones?.zone_name || ''}`]));
     return { answer, sql, tableHtml };
   }
 
-  // 15. ยอมรับเมื่อไม่รู้ + เสนอช่วยแนะนำโซน
+  // 15. No Hallucination Fallback (ห้ามเดาข้อมูล)
   return {
     answer: `
-      <p>อันนี้ขอเช็กกับทีมหลังบ้านแป๊บนึงนะคะ เดี๋ยวรีบมาแจ้งค่า 🙏</p>
-      <p>แต่ถ้าอยากให้ช่วยแนะนำ <strong>โซนเดินเที่ยว</strong>, <strong>มุมกินข้าว/คาเฟ่</strong>, <strong>ตำแหน่งร้านค้า</strong> หรือ <strong>เช็กแต้มกับสิทธิ์จอดรถ</strong> ถามน้องออร่าได้เลยน้า 😊</p>
+      <p>ขออภัยค่ะ ข้อมูลส่วนนี้ยังไม่อัปเดตในระบบ คุณลูกค้าสามารถสอบถามเพิ่มเติมได้ที่ <strong>เคาน์เตอร์ประชาสัมพันธ์ ชั้น 1</strong> หรือโทร <strong>02-999-8888</strong> ได้เลยนะคะ</p>
+      <p>หากต้องการสอบถามพิกัดร้านค้า โซนต่างๆ ห้องน้ำ การจอดรถ หรือโปรโมชัน สามารถพิมพ์ถามน้องออร่าได้เลยค่ะ</p>
     `,
-    sql: `-- Unmatched mall query`,
+    sql: `-- Unmatched mall query (No Hallucination)`,
     tableHtml: ''
   };
 }
