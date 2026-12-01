@@ -126,8 +126,8 @@
 
         <button onclick="toggleMallBotModal(true)"
           class="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-950 hover:bg-sky-900 text-white text-xs font-semibold tracking-wider uppercase transition cursor-pointer">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i>
-          <span>น้องออร่า (AI ผู้ช่วย)</span>
+          <i data-lucide="message-circle" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span>แชตกับน้องออร่า</span>
         </button>
       </div>
     </div>
@@ -142,6 +142,7 @@
         <button onclick="filterStoresByCategory('Food & Beverages', this)" class="cat-nav-btn hover:text-slate-950 pb-1 cursor-pointer">ร้านอาหาร & คาเฟ่</button>
         <button onclick="filterStoresByCategory('Entertainment & Hobbies', this)" class="cat-nav-btn hover:text-slate-950 pb-1 cursor-pointer">หนังสือ & ไลฟ์สไตล์</button>
         <button onclick="filterStoresByCategory('Supermarket & Lifestyle', this)" class="cat-nav-btn hover:text-slate-950 pb-1 cursor-pointer">ซูเปอร์มาร์เก็ต</button>
+        <button onclick="scrollToSection('section-zones')" class="text-sky-800 font-bold hover:underline pb-1 cursor-pointer">แผนผังโซน & มุมต่างๆ</button>
         <button onclick="scrollToSection('section-campaigns')" class="text-rose-700 font-bold hover:underline pb-1 cursor-pointer">โปรโมชั่น & แลกคูปอง</button>
       </div>
     </nav>
@@ -269,6 +270,27 @@
               <p class="text-xs text-slate-400">กำลังโหลดกระเป๋าคูปอง...</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- 2.5 MALL ZONES & DIRECTORY GUIDE (แผนผัง 6 โซนจากฐานข้อมูล mall_zones) -->
+      <section id="section-zones" class="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between border-b border-slate-200 pb-4 gap-3">
+          <div>
+            <span class="text-[11px] font-bold tracking-[0.25em] text-sky-800 uppercase block">MALL ZONES & FLOOR DIRECTORY</span>
+            <h2 class="font-editorial text-2xl sm:text-3xl font-bold text-slate-950 mt-1">
+              แผนผังโซนและมุมต่างๆ ภายในศูนย์การค้า
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">คลิกเลือกโซนที่สนใจเพื่อดูร้านค้าและมุมไฮไลต์ในโซนนั้นได้ทันที (ดึงข้อมูลสดจากตาราง mall_zones)</p>
+          </div>
+          <button onclick="toggleMallBotModal(true); askQuickBot('แนะนำโซนและมุมต่างๆ ในห้างหน่อย')"
+            class="px-4 py-2 bg-slate-950 hover:bg-sky-900 text-white text-xs font-bold tracking-wider uppercase transition cursor-pointer shrink-0">
+            💬 ให้น้องออร่าช่วยแนะนำมุมเดินเที่ยว
+          </button>
+        </div>
+
+        <div id="mall-zones-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div class="col-span-full text-center py-8 text-xs text-slate-400">กำลังโหลดข้อมูลโซนห้างสรรพสินค้า...</div>
         </div>
       </section>
 
@@ -699,10 +721,10 @@
       
       <div class="px-6 py-4 bg-slate-950 text-white flex items-center justify-between">
         <div class="flex items-center gap-3">
-          <i data-lucide="sparkles" class="w-5 h-5 text-amber-300"></i>
+          <i data-lucide="message-circle" class="w-5 h-5 text-amber-300"></i>
           <div>
-            <h2 class="font-bold text-sm sm:text-base text-white">น้องออร่า • ผู้ช่วย AI ประจำห้าง & วิเคราะห์การเงิน</h2>
-            <p class="text-[11px] text-slate-300">ผู้ช่วยอัจฉริยะสำหรับลูกค้า (ค้นหาร้าน/สินค้า/เช็กแต้ม) และผู้บริหาร (รายงานรายได้/การเงิน)</p>
+            <h2 class="font-bold text-sm sm:text-base text-white">น้องออร่า • แอดมินแนะนำสถานที่ & ดูแลลูกค้า</h2>
+            <p class="text-[11px] text-slate-300">ช่วยแนะนำโซน มุมเดินเที่ยว ร้านอาหาร คาเฟ่ ตำแหน่งร้านค้า และเช็กแต้มสะสม</p>
           </div>
         </div>
         <button onclick="toggleMallBotModal(false)" class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
@@ -725,13 +747,14 @@
       <div id="bot-quick-prompts" class="bg-slate-50 px-5 py-2.5 border-b border-slate-200 flex flex-wrap gap-1.5 text-xs"></div>
 
       <div id="mall-chat-messages" class="flex-1 p-5 overflow-y-auto space-y-4 bg-white">
-        <div class="bg-slate-50 border border-slate-200 p-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
-          สวัสดีค่า! ยินดีต้อนรับสู่ <strong class="text-slate-950">Aura Avenue Department Store</strong> น้องออร่าพร้อมดูแลค่า ✨ สอบถามตำแหน่งร้านค้า สินค้า คะแนนสะสม หรือรายงานการเงินและยอดขายได้เลยน้า~
+        <div class="bg-slate-50 border border-slate-200 p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-1.5">
+          <p>หวัดดีค่า น้องออร่าดูแลอยู่นะคะ 😊 วันนี้แวะมาเดินเล่นโซนไหน หรือกำลังหาร้านอะไรเป็นพิเศษไหมคะ?</p>
+          <p>ถามได้หมดเลยน้า ทั้งโซนต่างๆ มุมนั่งชิล คาเฟ่ ร้านอาหาร ตำแหน่งร้านค้า หรือเช็กแต้มกับสิทธิ์จอดรถฟรีค่า</p>
         </div>
       </div>
 
       <form onsubmit="handleMallBotSubmit(event)" class="p-4 bg-slate-50 border-t border-slate-200 flex gap-2.5">
-        <input id="mall-chat-input" type="text" required placeholder="พิมพ์คำถาม เช่น ร้าน iStudio อยู่ชั้นไหน หรือ สรุปรายได้ร้านค้าสูงสุด..."
+        <input id="mall-chat-input" type="text" required placeholder="พิมพ์ถามได้เลย เช่น แนะนำมุมนั่งชิล, ชั้น 2 มีอะไรบ้าง, ร้าน Zara อยู่ตรงไหน..."
           class="flex-1 bg-white border border-slate-300 px-4 py-2.5 text-xs sm:text-sm text-slate-900 focus:outline-none focus:border-slate-950" />
         <button type="submit"
           class="bg-slate-950 hover:bg-sky-900 text-white px-6 py-2.5 text-xs sm:text-sm font-bold uppercase tracking-wider cursor-pointer transition">
