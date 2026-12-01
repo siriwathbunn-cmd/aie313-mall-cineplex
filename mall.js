@@ -400,15 +400,15 @@ function switchMallRole(role) {
     userView.classList.remove('hidden');
     adminView.classList.add('hidden');
     if (catNav) catNav.classList.remove('hidden');
-    btnUser.className = 'px-3 py-0.5 rounded-full bg-white text-slate-950 font-bold transition cursor-pointer';
-    btnAdmin.className = `${isMallStaffAuthenticated ? '' : 'hidden '}px-3 py-0.5 rounded-full text-slate-300 hover:text-white font-medium transition cursor-pointer`;
+    btnUser.className = 'px-3.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold transition cursor-pointer';
+    btnAdmin.className = `${isMallStaffAuthenticated ? '' : 'hidden '}px-3.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 font-medium transition cursor-pointer`;
     setBotPersona('customer');
   } else {
     userView.classList.add('hidden');
     adminView.classList.remove('hidden');
     if (catNav) catNav.classList.add('hidden');
-    btnAdmin.className = 'px-3 py-0.5 rounded-full bg-white text-slate-950 font-bold transition cursor-pointer';
-    btnUser.className = 'px-3 py-0.5 rounded-full text-slate-300 hover:text-white font-medium transition cursor-pointer';
+    btnAdmin.className = 'px-3.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold transition cursor-pointer';
+    btnUser.className = 'px-3.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 font-medium transition cursor-pointer';
     setBotPersona('admin');
   }
   window.scrollTo({ top: 0, behavior: 'smooth' });
