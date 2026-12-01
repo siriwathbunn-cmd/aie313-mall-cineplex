@@ -43,7 +43,6 @@ export default async function handler(req, res) {
   if (!question) return res.status(400).json({ error: 'กรุณาระบุคำสั่งหรือคำถาม' });
 
   try {
-    // 1. ให้ Gemini วิเคราะห์ Intent (Action หรือ Query)
     const aiRes = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`,
       {
@@ -61,9 +60,6 @@ export default async function handler(req, res) {
     rawText = rawText.replace(/```json|```/gi, '').trim();
     const intent = JSON.parse(rawText);
 
-    // ====================================================
-    // MODE A: สั่งการแก้ไขฐานข้อมูลอัตโนมัติ (AI Command)
-    // ====================================================
     if (intent.type === 'ACTION') {
       if (intent.action === 'CANCEL_BOOKING') {
         let targetId = intent.booking_id;
@@ -157,9 +153,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // ====================================================
-    // MODE B: ค้นหาและวิเคราะห์ข้อมูล (Text-to-SQL Query)
-    // ====================================================
     const generatedSql = intent.sql;
     const { data: rawData, error: sqlError } = await supabase.rpc('execute_readonly_sql', {
       query_text: generatedSql

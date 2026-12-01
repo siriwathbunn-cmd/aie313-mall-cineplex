@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA GRAND & MOVIE CINEPLEX | AIE313</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Anuphan', 'Prompt', sans-serif;
+    }
+
+    .font-display {
+      font-family: 'Prompt', sans-serif;
+    }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .gold-gradient {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #92400e 100%);
+    }
+  </style>
+</head>
+
+<body class="bg-slate-950 text-slate-100 min-h-screen overflow-x-hidden">
+
+  <!-- ============================================================== -->
+  <!-- PORTAL LANDING: หน้าแรกแบ่ง 2 ฝั่ง (โรงภาพยนตร์ / ห้างสรรพสินค้า) -->
+  <!-- ============================================================== -->
+  <div id="portal-landing" class="fixed inset-0 z-50 flex flex-col lg:flex-row bg-neutral-950 text-white overflow-y-auto lg:overflow-hidden">
+    
+    <!-- Header บนหน้า Portal -->
+    <header class="fixed top-0 left-0 right-0 z-50 px-6 py-4 md:px-12 md:py-6 flex items-center justify-between pointer-events-none">
+      <div class="pointer-events-auto flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center">
+          <i data-lucide="sparkles" class="w-5 h-5 text-amber-400"></i>
+        </div>
+        <div>
+          <span class="font-display font-bold text-xl md:text-2xl tracking-wider uppercase block leading-none text-white">
+            AURA GRAND
+          </span>
+          <span class="text-[11px] tracking-[0.2em] text-neutral-300 uppercase block mt-0.5">
+            ไลฟ์สไตล์ & ความบันเทิง
+          </span>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto hidden md:flex items-center gap-2 px-4 py-2 rounded-full bg-black/40 backdrop-blur-md border border-white/15 text-xs text-neutral-200">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>เปิดให้บริการวันนี้ 10:00 - 24:00 น.</span>
+      </div>
+    </header>
+
+    <!-- วงกลมตรงกลาง (Desktop) -->
+    <div class="hidden lg:flex fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 pointer-events-none flex-col items-center">
+      <div class="w-16 h-16 rounded-full bg-neutral-900/90 backdrop-blur-xl border border-white/25 shadow-2xl flex items-center justify-center text-white font-display font-semibold text-xs tracking-widest uppercase">
+        เลือกโซน
+      </div>
+    </div>
+
+    <!-- ฝั่งซ้าย: โซนโรงภาพยนตร์ -->
+    <section onclick="enterCinemaSystem()" 
+             class="group relative w-full lg:w-1/2 min-h-[50vh] lg:h-full flex flex-col justify-end p-8 sm:p-12 lg:p-16 cursor-pointer overflow-hidden transition-all duration-700 ease-out lg:hover:w-[58%] border-b lg:border-b-0 lg:border-r border-white/15 bg-zinc-950">
+      <img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80" 
+           onerror="this.src='https://placehold.co/1200x1600/09090b/d4af37?text=GRAND+CINEPLEX'"
+           alt="บรรยากาศโรงภาพยนตร์หรูหรา" 
+           class="absolute inset-0 w-full h-full object-cover object-center opacity-55 scale-100 group-hover:scale-110 group-hover:opacity-75 transition-all duration-1000 ease-out">
+      <div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/65 to-zinc-950/30"></div>
+      <div class="absolute -top-24 -left-24 w-72 h-72 bg-amber-500/20 rounded-full blur-3xl opacity-40 group-hover:opacity-80 transition-opacity duration-700"></div>
+
+      <div class="relative z-10 max-w-xl transform transition-transform duration-500 group-hover:-translate-y-2">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/30 backdrop-blur-md text-amber-300 text-xs font-medium tracking-wider uppercase mb-4">
+          <i data-lucide="film" class="w-3.5 h-3.5"></i>
+          <span>โซนที่ 01 • ความบันเทิงระดับพรีเมียม</span>
+        </div>
+
+        <h1 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-white tracking-tight leading-tight mb-3">
+          โรงภาพยนตร์
+          <span class="block text-xl sm:text-2xl lg:text-3xl font-light text-amber-400 mt-1">GRAND CINEPLEX</span>
+        </h1>
+
+        <p class="text-neutral-300 text-sm sm:text-base leading-relaxed mb-6">
+          เช็กรอบฉายภาพยนตร์ ระบบภาพ IMAX Laser 4K เลือกที่นั่งออนไลน์ และเชื่อมต่อคะแนนสะสมสมาชิกห้างเพื่อแลกรับส่วนลด
+        </p>
+
+        <div class="flex flex-wrap gap-2 mb-8">
+          <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-neutral-300">จองตั๋วออนไลน์</span>
+          <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-neutral-300">IMAX & VIP</span>
+          <span class="px-3 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-amber-300">ใช้แต้มห้างลดค่าตั๋วได้</span>
+        </div>
+
+        <div class="inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 text-zinc-950 font-semibold text-sm sm:text-base shadow-lg shadow-amber-500/25 group-hover:shadow-amber-500/50 transition-all duration-300">
+          <span>เข้าสู่โซนโรงภาพยนตร์</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 transform group-hover:translate-x-1.5 transition-transform duration-300"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ฝั่งขวา: โซนห้างสรรพสินค้า -->
+    <a href="mall.html" 
+       class="group relative w-full lg:w-1/2 min-h-[50vh] lg:h-full flex flex-col justify-end p-8 sm:p-12 lg:p-16 cursor-pointer overflow-hidden transition-all duration-700 ease-out lg:hover:w-[58%] bg-slate-100 text-slate-900">
+      <img src="https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=1600&q=80" 
+           onerror="this.src='https://placehold.co/1200x1600/f1f5f9/0f172a?text=AURA+MALL'"
+           alt="บรรยากาศห้างสรรพสินค้าทันสมัย" 
+           class="absolute inset-0 w-full h-full object-cover object-center opacity-85 scale-100 group-hover:scale-110 transition-all duration-1000 ease-out">
+      <div class="absolute inset-0 bg-gradient-to-t from-white via-white/80 to-slate-900/25"></div>
+
+      <div class="relative z-10 max-w-xl transform transition-transform duration-500 group-hover:-translate-y-2">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/10 border border-slate-900/15 backdrop-blur-md text-slate-800 text-xs font-semibold tracking-wider uppercase mb-4">
+          <i data-lucide="shopping-bag" class="w-3.5 h-3.5 text-sky-600"></i>
+          <span>โซนที่ 02 • อาณาจักรช้อปปิ้งและไลฟ์สไตล์</span>
+        </div>
+
+        <h2 class="font-display text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 tracking-tight leading-tight mb-3">
+          ห้างสรรพสินค้า
+          <span class="block text-xl sm:text-2xl lg:text-3xl font-light text-sky-700 mt-1">AURA AVENUE MALL</span>
+        </h2>
+
+        <p class="text-slate-600 text-sm sm:text-base leading-relaxed mb-6">
+          ศูนย์รวมแฟชั่นแบรนด์เนมระดับโลก ร้านอาหารมิชลินไกด์ คาเฟ่ดีไซน์ร่วมสมัย และพื้นที่ Co-Working Space ท่ามกลางสถาปัตยกรรมโปร่งสบาย
+        </p>
+
+        <div class="flex flex-wrap gap-2 mb-8">
+          <span class="px-3 py-1 rounded-lg bg-slate-900/5 border border-slate-900/10 text-xs font-medium text-slate-700">กว่า 300 ร้านค้าชั้นนำ</span>
+          <span class="px-3 py-1 rounded-lg bg-slate-900/5 border border-slate-900/10 text-xs font-medium text-slate-700">โซนอาหาร & คาเฟ่</span>
+          <span class="px-3 py-1 rounded-lg bg-sky-500/10 border border-sky-500/20 text-xs font-semibold text-sky-700">ลดสูงสุด 70% Mid-Year Sale</span>
+        </div>
+
+        <div class="inline-flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-slate-900 text-white font-semibold text-sm sm:text-base shadow-lg shadow-slate-900/20 group-hover:bg-sky-700 transition-all duration-300">
+          <span>เข้าสู่โซนห้างสรรพสินค้า</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 transform group-hover:translate-x-1.5 transition-transform duration-300"></i>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- ระบบโรงภาพยนตร์ (GRAND CINEPLEX & SUPABASE SYSTEM)             -->
+  <!-- ============================================================== -->
+  <nav class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3 sm:gap-4">
+        <button onclick="backToPortal()" title="กลับไปหน้าเลือกโซนหลัก"
+          class="bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-300 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 transition cursor-pointer flex items-center gap-1">
+          <span>🏠</span> <span class="hidden sm:inline">หน้าเลือกโซน</span>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🍿</span>
+          <div>
+            <span
+              class="font-bold text-lg tracking-wider bg-gradient-to-r from-amber-400 to-yellow-200 bg-clip-text text-transparent">GRAND
+              CINEPLEX</span>
+            <span class="block text-[10px] text-slate-400 -mt-1">INTEGRATED MALL & LOYALTY SYSTEM</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-800 p-1 rounded-xl text-xs flex gap-1 border border-slate-700">
+          <button id="btn-user-view" onclick="switchRole('user')"
+            class="px-3.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold transition cursor-pointer">🎟️ หน้าจองตั๋ว
+            (User)</button>
+          <button id="btn-admin-view" onclick="switchRole('admin')"
+            class="hidden px-3.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-700 font-medium transition cursor-pointer">📊 หลังบ้าน &
+            Views (Admin)</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a href="mall.html"
+          class="bg-sky-950/80 hover:bg-sky-800 border border-sky-700/60 text-sky-300 px-3 py-2 rounded-xl text-xs font-medium transition hidden md:inline-flex items-center gap-1">
+          🛍️ ไปโซนห้างฯ
+        </a>
+
+        <button onclick="toggleBotModal()"
+          class="bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-semibold px-4 py-2 rounded-full text-xs shadow-lg shadow-indigo-500/30 flex items-center gap-1.5 cursor-pointer transition">
+          <span>💬</span> แชตกับน้องแกรน
+        </button>
+
+        <button id="btn-open-auth" onclick="toggleAuthModal(true)"
+          class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-3.5 py-2 rounded-xl text-xs font-medium cursor-pointer transition">
+          🔐 เข้าสู่ระบบ
+        </button>
+
+        <div id="user-logged-in-box" class="hidden flex items-center gap-2">
+          <span id="user-badge"
+            class="text-xs text-amber-300 bg-slate-800 border border-amber-500/30 px-3 py-1.5 rounded-full font-semibold"></span>
+          <button onclick="handleLogout()"
+            class="bg-rose-600/80 hover:bg-rose-600 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">ออกจากระบบ</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- POPUP MODAL: LOGIN / ADMIN AUTH -->
+  <div id="auth-modal"
+    class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 max-w-md w-full p-7 rounded-2xl shadow-2xl relative text-white">
+      <button onclick="toggleAuthModal(false)"
+        class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+      <h2 class="text-xl font-bold text-center text-amber-400 mb-1">เข้าสู่ระบบ</h2>
+      <p class="text-xs text-center text-slate-400 mb-5">เข้าสู่ระบบผู้ดูแลระบบ (Admin) หรือบัญชีสมาชิก</p>
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">อีเมล / ชื่อผู้ใช้ (Email)</label>
+          <input id="auth-email" type="text" placeholder="กรอกอีเมล (เช่น test สำหรับผู้ดูแลระบบ)"
+            class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">รหัสผ่าน (Password)</label>
+          <input id="auth-password" type="password" placeholder="กรอกรหัสผ่าน"
+            class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-amber-500" />
+        </div>
+        <div class="flex gap-3 pt-2">
+          <button onclick="handleLogin()"
+            class="flex-1 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm transition cursor-pointer">เข้าสู่ระบบ</button>
+          <button onclick="handleRegister()"
+            class="flex-1 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-medium py-2.5 rounded-xl text-sm transition cursor-pointer">สมัครสมาชิก</button>
+        </div>
+        <p id="auth-msg" class="text-xs text-center text-rose-400 mt-2"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION -->
+  <main id="app-main" class="max-w-7xl mx-auto px-4 py-6">
+
+    <!-- VIEW 1: ฝั่งผู้ใช้งาน -->
+    <div id="view-user" class="space-y-6">
+
+      <div
+        class="bg-zinc-900/95 border border-zinc-800 px-5 py-3.5 rounded-2xl flex flex-wrap justify-between items-center gap-3">
+        <div class="flex items-center gap-3">
+          <span
+            class="gold-gradient text-slate-950 w-9 h-9 rounded-xl flex items-center justify-center font-black shadow">👑</span>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="current-user-display-name" class="font-bold text-xs sm:text-sm text-white">👤 ลูกค้าทั่วไป (ยังไม่เข้าสู่ระบบ)</span>
+              
+              <select id="cinema-customer-select" onchange="handleCinemaCustomerChange(this.value)"
+                class="hidden bg-zinc-800 border border-amber-500/50 text-amber-300 font-bold text-xs sm:text-sm rounded-lg px-2.5 py-1 focus:outline-amber-400 cursor-pointer">
+                <option value="GUEST">👤 ลูกค้าทั่วไป</option>
+              </select>
+
+              <span id="member-tier-badge"
+                class="text-[10px] bg-zinc-800 text-zinc-300 border border-zinc-700 px-2.5 py-0.5 rounded-full font-bold">Guest Mode</span>
+            </div>
+            <span class="block text-[11px] text-zinc-400 mt-0.5">สะสมแต้ม 50 บาท = 1 คะแนน • ใช้คูปองที่แลกจากห้าง Aura ลดค่าตั๋วได้ทันที</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 sm:gap-4">
+          <div class="text-right">
+            <span class="text-[10px] text-zinc-400 block">คูปองพร้อมใช้</span>
+            <span id="member-coupon-count" class="text-sm font-extrabold text-emerald-400">0 ใบ</span>
+          </div>
+          <div class="h-7 w-px bg-zinc-800"></div>
+          <div class="text-right">
+            <span class="text-[10px] text-zinc-400 block">แต้มสะสม Aura</span>
+            <span id="member-points" class="text-base font-extrabold text-amber-400">0 PTS</span>
+          </div>
+          <button onclick="refreshCinemaLoyalty()" title="ซิงก์แต้มและคูปองล่าสุดจากห้าง"
+            class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 transition cursor-pointer">
+            🔄 ซิงก์สิทธิ์
+          </button>
+          <button onclick="document.getElementById('history-drawer').classList.toggle('hidden')"
+            class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-3.5 py-2 rounded-xl text-xs font-medium text-amber-300 transition cursor-pointer">
+            🎫 ประวัติตั๋ว
+          </button>
+        </div>
+      </div>
+
+      <div id="history-drawer" class="hidden bg-zinc-900 border border-zinc-800 p-5 rounded-2xl">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-sm text-white">🎫 ประวัติการจองตั๋วภาพยนตร์ของฉัน</h3>
+          <button onclick="loadBookingHistory()" class="text-xs text-amber-400 hover:underline cursor-pointer">🔄 รีเฟรช</button>
+        </div>
+        <div id="user-bookings-list" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">กำลังโหลด...</div>
+      </div>
+
+      <div id="booking-step-bar" class="hidden">
+        <div class="flex items-center justify-between mb-3">
+          <button onclick="goToStep(1)"
+            class="text-xs text-zinc-400 hover:text-amber-400 flex items-center gap-1 cursor-pointer">
+            ← กลับไปหน้ารวมภาพยนตร์ทั้งหมด
+          </button>
+        </div>
+        <div class="grid grid-cols-3 border border-zinc-700 rounded-xl overflow-hidden text-xs font-bold text-center">
+          <div id="step-tab-2" onclick="goToStep(2)" class="py-3 bg-white text-slate-950 cursor-pointer transition">
+            1. เลือกรอบภาพยนตร์
+          </div>
+          <div id="step-tab-3" class="py-3 bg-zinc-900 text-zinc-400 border-x border-zinc-700 transition">
+            2. เลือกที่นั่ง
+          </div>
+          <div id="step-tab-4" class="py-3 bg-zinc-900 text-zinc-400 transition">
+            3. ซื้อตั๋ว & โปรโมชั่น
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 1 -->
+      <div id="wizard-step-1" class="space-y-4">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+          <h2 class="text-xl font-bold text-white tracking-wide">ภาพยนตร์กำลังฉาย <span
+              class="text-amber-400 text-sm font-normal ml-1">(NOW SHOWING)</span></h2>
+          <span class="text-xs text-zinc-400">คลิกที่โปสเตอร์ภาพยนตร์เพื่อเลือกรอบฉาย</span>
+        </div>
+        <div id="movie-poster-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-5">
+        </div>
+      </div>
+
+      <!-- STEP 2 -->
+      <div id="wizard-step-2" class="hidden space-y-6">
+        <div
+          class="bg-gradient-to-r from-zinc-900 via-zinc-900 to-amber-950/30 border border-zinc-800 rounded-2xl p-6 flex flex-col sm:flex-row gap-6 items-center sm:items-start">
+          <img id="step2-poster" src="" alt="Poster"
+            class="w-44 h-64 object-cover rounded-xl shadow-2xl border border-zinc-700 shrink-0" />
+          <div class="space-y-3 text-center sm:text-left">
+            <div id="step2-release" class="text-xs font-semibold text-amber-400">04 November 2026</div>
+            <h1 id="step2-title" class="text-2xl md:text-3xl font-extrabold text-white">Movie Title</h1>
+            <p id="step2-genre" class="text-xs text-zinc-400">แอ็คชัน , ผจญภัย , วิทยาศาสตร์</p>
+            <div class="flex flex-wrap justify-center sm:justify-start items-center gap-3 pt-1">
+              <span id="step2-rating"
+                class="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold px-2.5 py-1 rounded">PG-13</span>
+              <span id="step2-duration" class="text-xs text-zinc-300 flex items-center gap-1">🕒 135 นาที</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="text-xs text-zinc-400 font-semibold">เลือกวันที่ฉาย (Select Date)</div>
+          <div id="date-pills-container" class="flex gap-2.5 overflow-x-auto pb-2">
+          </div>
+        </div>
+
+        <div id="showtime-slots-container" class="space-y-4">
+        </div>
+      </div>
+
+      <!-- STEP 3 -->
+      <div id="wizard-step-3" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 bg-zinc-950 border border-zinc-800 rounded-2xl p-6 space-y-6">
+          <div
+            class="w-4/5 mx-auto border border-amber-500/50 bg-gradient-to-b from-amber-500/15 to-transparent py-2.5 text-center rounded-sm shadow-[0_10px_30px_rgba(245,158,11,0.15)]">
+            <span class="text-sm font-bold tracking-[0.35em] text-zinc-200">SCREEN</span>
+          </div>
+
+          <div class="overflow-x-auto py-2">
+            <div id="seat-map-grid" class="min-w-[520px] space-y-2.5 select-none">
+            </div>
+          </div>
+
+          <div class="flex justify-center gap-4 pt-4 border-t border-zinc-800/80 text-xs">
+            <div class="border border-amber-500/40 bg-zinc-900/80 px-5 py-3 rounded-xl text-center">
+              <div class="text-amber-400 text-lg mb-1">💺</div>
+              <div class="font-bold text-white">Normal ใกล้จอ (A-E)</div>
+              <div class="text-amber-400 font-semibold">260 THB</div>
+            </div>
+            <div class="border border-zinc-700 bg-zinc-900/80 px-5 py-3 rounded-xl text-center">
+              <div class="text-red-500 text-lg mb-1">🛋️</div>
+              <div class="font-bold text-white">Premium ไกลจอ (F-H)</div>
+              <div class="text-amber-400 font-semibold">340 THB</div>
+            </div>
+            <div class="border border-zinc-700 bg-zinc-900/80 px-5 py-3 rounded-xl text-center opacity-60">
+              <div class="text-zinc-400 text-lg mb-1">👤</div>
+              <div class="font-bold text-zinc-300">ไม่ว่าง</div>
+              <div class="text-zinc-500">Sold Out</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 bg-zinc-950 border border-zinc-700 rounded-2xl p-6 space-y-5 sticky top-20">
+          <div class="text-xs font-bold tracking-widest text-zinc-400 uppercase">SUMMARY</div>
+
+          <div class="flex gap-4 items-start border-b border-zinc-800 pb-4">
+            <img id="step3-poster" src="" alt="Poster"
+              class="w-20 h-28 object-cover rounded-lg border border-zinc-700" />
+            <div class="space-y-1.5">
+              <h3 id="step3-title" class="font-bold text-base text-white leading-snug">Movie Title</h3>
+              <div class="text-xs text-zinc-400">🔊 TH / EN Sub</div>
+              <div id="step3-duration" class="text-xs text-zinc-400">🕒 135 นาที</div>
+              <span id="step3-rating"
+                class="inline-block bg-amber-500/20 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded">PG-13</span>
+            </div>
+          </div>
+
+          <div class="space-y-1 border-b border-zinc-800 pb-4">
+            <div class="text-xs text-zinc-400">รอบฉาย</div>
+            <div class="font-bold text-sm text-white">พารากอน ซีนีเพล็กซ์</div>
+            <div id="step3-date" class="text-xs text-amber-400 font-semibold">MON 16 NOV</div>
+            <div class="flex justify-between items-center pt-1">
+              <span id="step3-hall" class="text-xs text-zinc-300">Theatre 1</span>
+              <span id="step3-time" class="bg-white text-slate-950 font-bold text-xs px-3 py-1 rounded">18:10</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <div>
+              <div class="text-xs text-zinc-400">ที่นั่ง:</div>
+              <div id="step3-seats" class="font-bold text-lg text-white break-words">-</div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-zinc-400">ราคา</div>
+              <div class="font-extrabold text-xl text-white"><span id="step3-price">0</span> THB</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="proceedToCheckout()"
+            class="w-full bg-[#d4af37] hover:bg-[#e5c158] text-slate-950 font-extrabold py-3.5 rounded-xl text-sm transition cursor-pointer shadow-lg">
+            ซื้อตั๋ว
+          </button>
+        </div>
+      </div>
+
+      <!-- STEP 4 -->
+      <div id="wizard-step-4"
+        class="hidden max-w-2xl mx-auto bg-zinc-900 border border-zinc-700 rounded-2xl p-6 space-y-5 shadow-2xl">
+        <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+          <h2 class="text-lg font-bold text-amber-400">🎁 โปรโมชั่นส่วนลดแต้มห้าง & ชุดป๊อปคอร์น</h2>
+          <button onclick="goToStep(3)" class="text-xs text-zinc-400 hover:text-white cursor-pointer">← แก้ไขที่นั่ง</button>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-amber-300">1. คูปองส่วนลดที่แลกมาจากห้าง Aura Avenue</label>
+              <a href="mall.html#section-campaigns" class="text-[11px] text-sky-400 hover:underline font-semibold">🛍️ ไปแลกแต้มห้างเพิ่ม →</a>
+            </div>
+            <select id="book-coupon" onchange="calculateFinalCheckout()"
+              class="w-full bg-zinc-950 border border-amber-500/40 rounded-xl px-3.5 py-2.5 text-sm text-amber-200"></select>
+            <p id="step4-coupon-hint" class="text-[11px] text-zinc-400 mt-1"></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-1.5">2. เพิ่มชุดป๊อปคอร์น & เครื่องดื่ม
+              (Concession)</label>
+            <select id="book-concession" onchange="calculateFinalCheckout()"
+              class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white"></select>
+          </div>
+        </div>
+
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-5 space-y-2.5 text-sm">
+          <div class="flex justify-between">
+            <span class="text-zinc-400">ค่าบัตรชมภาพยนตร์ (<span id="step4-seat-list">-</span>)</span>
+            <span class="font-bold text-white"><span id="calc-seat-price">0</span> THB</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-zinc-400">ชุดป๊อปคอร์น/เครื่องดื่ม</span>
+            <span class="font-bold text-white"><span id="calc-snack-price">0</span> THB</span>
+          </div>
+          <div class="flex justify-between text-emerald-400">
+            <span>ส่วนลดคูปองสมาชิกห้าง</span>
+            <span class="font-bold">-<span id="calc-discount">0</span> THB</span>
+          </div>
+          <div class="border-t border-zinc-800 pt-3 flex justify-between items-baseline">
+            <span class="font-bold text-zinc-200">ยอดชำระสุทธิ (Net Total)</span>
+            <span class="text-3xl font-black text-amber-400"><span id="calc-final">0</span> THB</span>
+          </div>
+        </div>
+
+        <button type="button" onclick="submitUserBooking(event)"
+          class="w-full gold-gradient hover:opacity-95 text-slate-950 font-extrabold py-3.5 rounded-xl text-base shadow-xl transition cursor-pointer">
+          ✅ ยืนยันการชำระเงิน & ออกตั๋ว E-Ticket
+        </button>
+      </div>
+
+    </div>
+
+    <!-- VIEW 2: ฝั่งผู้ดูแลระบบ -->
+    <div id="view-admin" class="hidden space-y-8">
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-4">
+        <h2 class="text-xl font-bold text-amber-400">🎬 จัดการรายการภาพยนตร์ในโรง (CRUD: movies)</h2>
+        <form id="movie-crud-form" onsubmit="saveMovieCRUD(event)"
+          class="grid grid-cols-1 md:grid-cols-5 gap-3 items-end bg-slate-900/80 p-4 rounded-xl border border-slate-700">
+          <input type="hidden" id="crud-movie-id" />
+          <div class="md:col-span-2">
+            <label class="block text-xs text-slate-300 mb-1">ชื่อภาพยนตร์ (Movie Title)</label>
+            <input id="crud-movie-title" type="text" required placeholder="เช่น Avatar: Fire and Ash"
+              class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">ความยาว (นาที)</label>
+            <input id="crud-movie-duration" type="number" min="30" max="300" required value="120"
+              class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">เรตผู้ชม (Age Rating)</label>
+            <select id="crud-movie-rating"
+              class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white">
+              <option value="G">G (ทั่วไป)</option>
+              <option value="13+">13+</option>
+              <option value="PG-13" selected>PG-13</option>
+              <option value="18+">18+</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" id="crud-submit-btn"
+              class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 py-2 px-3 rounded-lg text-sm font-bold cursor-pointer">บันทึก</button>
+            <button type="button" onclick="resetMovieForm()"
+              class="bg-slate-700 hover:bg-slate-600 text-white py-2 px-3 rounded-lg text-sm cursor-pointer">ล้าง</button>
+          </div>
+        </form>
+        <div class="overflow-x-auto max-h-72 rounded-xl border border-slate-700" id="crud-products-table">กำลังโหลด...
+        </div>
+      </div>
+
+      <div class="glass-card p-6 rounded-2xl shadow-xl space-y-5">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <div>
+            <h2 class="text-xl font-bold text-amber-400">📈 รายงานยอดผู้เข้าชม & แยกตามช่องทางการจอง (Channel Analytics)</h2>
+            <p class="text-xs text-slate-400">เปรียบเทียบยอดจองผ่าน AI Chatbot กับการกดจองหน้าเว็บ และกรองสถิติรายวัน / รายเรื่อง / รายรอบฉาย</p>
+          </div>
+          <button onclick="renderAdminAnalytics()"
+            class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🔄 อัปเดตสถิติ</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-900/90 border border-slate-800 p-4 rounded-xl">
+            <span class="text-[11px] text-slate-400 block">ผู้จองทั้งหมด (Total Bookings)</span>
+            <span id="stat-total-bookings" class="text-2xl font-extrabold text-white mt-1 block">0 รายการ</span>
+            <span id="stat-total-revenue" class="text-xs text-amber-400 font-semibold">รายได้รวม 0 ฿</span>
+          </div>
+          <div class="bg-indigo-950/50 border border-indigo-500/30 p-4 rounded-xl">
+            <span class="text-[11px] text-indigo-300 block">🤖 จองผ่าน AI Chatbot</span>
+            <span id="stat-bot-bookings" class="text-2xl font-extrabold text-indigo-300 mt-1 block">0 รายการ</span>
+            <span id="stat-bot-pct" class="text-xs text-indigo-200/80">คิดเป็น 0% ของทั้งหมด</span>
+          </div>
+          <div class="bg-emerald-950/40 border border-emerald-500/30 p-4 rounded-xl">
+            <span class="text-[11px] text-emerald-300 block">🌐 จองผ่านหน้าเว็บ (Web UI)</span>
+            <span id="stat-web-bookings" class="text-2xl font-extrabold text-emerald-300 mt-1 block">0 รายการ</span>
+            <span id="stat-web-pct" class="text-xs text-emerald-200/80">คิดเป็น 0% ของทั้งหมด</span>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 p-4 rounded-xl">
+            <span class="text-[11px] text-slate-400 block">จำนวนตั๋วที่ออกทั้งหมด</span>
+            <span id="stat-total-tickets" class="text-2xl font-extrabold text-amber-400 mt-1 block">0 ที่นั่ง</span>
+            <span class="text-xs text-slate-400">รวมทุกช่องทาง</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">กรองตามช่องทาง (Channel)</label>
+            <select id="filter-stat-channel" onchange="renderAdminAnalytics()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="ALL">ทุกช่องทาง (Bot + Web)</option>
+              <option value="BOT">🤖 เฉพาะ AI Chatbot</option>
+              <option value="WEB">🌐 เฉพาะหน้าเว็บ (Web UI)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">กรองตามรายวัน (Date)</label>
+            <select id="filter-stat-date" onchange="renderAdminAnalytics()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="ALL">ทุกวันที่ฉาย</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">กรองตามรายเรื่อง (Movie)</label>
+            <select id="filter-stat-movie" onchange="renderAdminAnalytics()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="ALL">ภาพยนตร์ทุกเรื่อง</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">กรองตามรายรอบฉาย (Showtime)</label>
+            <select id="filter-stat-time" onchange="renderAdminAnalytics()"
+              class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+              <option value="ALL">ทุกรอบฉาย</option>
+              <option value="11:00">11:00 น.</option>
+              <option value="14:30">14:30 น.</option>
+              <option value="18:10">18:10 น.</option>
+              <option value="21:15">21:15 น.</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-64 rounded-xl border border-slate-700" id="admin-channel-logs-table">กำลังโหลดข้อมูลสถิติ...</div>
+      </div>
+
+      <div class="space-y-6">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xl font-bold text-white">📊 รายงานวิเคราะห์ข้อมูลจาก Database Views</h2>
+          <button onclick="loadDashboardViews()"
+            class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-medium cursor-pointer">🔄 รีเฟรช
+            Views</button>
+        </div>
+
+        <div class="glass-card p-6 rounded-2xl">
+          <h3 class="font-bold text-base text-amber-400 mb-3">1. สรุปรายได้ภาพยนตร์ (View: v_movie_box_office_summary)
+          </h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-700" id="view-movies-table">กำลังโหลด...</div>
+        </div>
+
+        <div class="glass-card p-6 rounded-2xl">
+          <h3 class="font-bold text-base text-amber-400 mb-3">2. ตารางรอบฉายภาพยนตร์ทั้งหมด (Showtimes & Halls Schedule)
+          </h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-700" id="view-stores-table">กำลังโหลด...</div>
+        </div>
+
+        <div class="glass-card p-6 rounded-2xl">
+          <h3 class="font-bold text-base text-amber-400 mb-3">3. รายการจองตั๋วภาพยนตร์ทั้งหมด (Cinema Bookings Log)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-700" id="view-redemptions-table">กำลังโหลด...</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- POPUP MODAL: น้องแกรน แอดมินดูแลลูกค้า -->
+  <div id="bot-modal"
+    class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div
+      class="bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl max-w-lg w-full h-[82vh] flex flex-col overflow-hidden text-slate-100">
+      
+      <div class="bg-zinc-900 border-b border-zinc-800 px-5 py-3.5 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <span class="w-10 h-10 rounded-2xl gold-gradient text-slate-950 flex items-center justify-center font-black text-lg shadow">🍿</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-zinc-900 absolute -bottom-0.5 -right-0.5"></span>
+          </div>
+          <div>
+            <h2 class="font-bold text-sm text-white flex items-center gap-1.5">
+              น้องแกรน
+              <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full font-semibold">Online</span>
+            </h2>
+            <p class="text-[11px] text-zinc-400">แอดมินดูแลลูกค้า • จองตั๋ว • ยกเลิกที่นั่ง • เช็กแต้ม Aura</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="resetNongGrandChat()" title="เริ่มคุยใหม่"
+            class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-300 px-2.5 py-1.5 rounded-xl cursor-pointer transition">
+            เริ่มใหม่
+          </button>
+          <button onclick="toggleBotModal()" class="text-zinc-400 hover:text-white text-lg font-bold px-1.5 cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <div class="bg-zinc-900/60 px-4 py-2 border-b border-zinc-800/80 flex items-center justify-between gap-2 text-[11px]">
+        <div class="flex items-center gap-1.5">
+          <span class="text-zinc-400">สถานะ:</span>
+          <span id="bot-user-display-name" class="text-amber-300 font-semibold">ลูกค้าทั่วไป</span>
+          <select id="bot-customer-select" onchange="handleCinemaCustomerChange(this.value)"
+            class="hidden bg-zinc-800 border border-amber-500/50 text-amber-300 font-semibold rounded-lg px-2 py-1 text-[11px] focus:outline-none cursor-pointer">
+            <option value="GUEST">ลูกค้าทั่วไป</option>
+          </select>
+        </div>
+        <span id="bot-member-status-pill" class="text-zinc-300 font-semibold">ไม่ได้สะสมแต้ม</span>
+      </div>
+
+      <div id="chat-messages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-zinc-950">
+      </div>
+
+      <div id="chat-loading"
+        class="hidden px-4 py-1.5 bg-zinc-900 text-amber-300 text-[11px] border-t border-zinc-800">
+        น้องแกรนกำลังพิมพ์...
+      </div>
+
+      <div class="p-3 bg-zinc-900 border-t border-zinc-800 space-y-2">
+        <div class="flex gap-1.5 overflow-x-auto pb-0.5 text-[11px]">
+          <button type="button" onclick="quickBotAction('อยากจองตั๋วหนังค่ะ')"
+            class="shrink-0 bg-zinc-800 hover:bg-amber-500 hover:text-slate-950 text-zinc-200 px-3 py-1 rounded-full font-medium transition cursor-pointer">🎟️ จองตั๋ว</button>
+          <button type="button" onclick="quickBotAction('อยากขอยกเลิกการจองตั๋วค่ะ')"
+            class="shrink-0 bg-zinc-800 hover:bg-rose-500 hover:text-white text-zinc-200 px-3 py-1 rounded-full font-medium transition cursor-pointer">❌ ยกเลิกตั๋ว</button>
+          <button type="button" onclick="quickBotAction('ตอนนี้ฉันมีแต้มสะสมเท่าไหร่คะ')"
+            class="shrink-0 bg-zinc-800 hover:bg-amber-500 hover:text-slate-950 text-zinc-200 px-3 py-1 rounded-full font-medium transition cursor-pointer">👑 เช็กแต้ม/คูปอง</button>
+          <button type="button" onclick="quickBotAction('รอบฉาย IMAX และ 4DX วันนี้มีเรื่องอะไรบ้างคะ')"
+            class="shrink-0 bg-zinc-800 hover:bg-amber-500 hover:text-slate-950 text-zinc-200 px-3 py-1 rounded-full font-medium transition cursor-pointer">🎬 เช็กรอบฉาย</button>
+        </div>
+
+        <form onsubmit="sendChatQuestion(event)" class="flex gap-2">
+          <input id="chat-input" type="text" required autocomplete="off" placeholder="พิมพ์ข้อความสั้นๆ เช่น จอง Dune, ยกเลิกตั๋ว, มีกี่แต้ม..."
+            class="flex-1 bg-zinc-800 border border-zinc-700 rounded-2xl px-4 py-2 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-amber-500" />
+          <button type="submit"
+            class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-2xl text-xs font-extrabold cursor-pointer transition">ส่ง</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP MODAL: E-TICKET SUMMARY -->
+  <div id="eticket-modal"
+    class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div
+      class="bg-zinc-900 border-2 border-amber-500/70 max-w-md w-full rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(245,158,11,0.3)] text-white relative">
+      <div class="gold-gradient px-6 py-4 text-slate-950 flex justify-between items-center">
+        <div>
+          <div class="text-[10px] font-black tracking-widest uppercase">GRAND CINEPLEX • E-TICKET</div>
+          <h3 class="text-lg font-extrabold">ชำระเงินและออกตั๋วสำเร็จ</h3>
+        </div>
+        <span class="text-2xl">🎟️</span>
+      </div>
+
+      <div class="p-6 space-y-4 text-xs">
+        <div class="flex gap-4 items-center border-b border-dashed border-zinc-700 pb-4">
+          <img id="ticket-poster" src="" alt="Poster"
+            class="w-16 h-24 object-cover rounded-xl border border-zinc-600 shadow" />
+          <div class="space-y-1">
+            <span
+              class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full">CONFIRMED</span>
+            <h4 id="ticket-movie" class="text-lg font-extrabold text-amber-400 leading-tight">Movie Title</h4>
+            <p class="text-zinc-400">พารากอน ซีนีเพล็กซ์ (Paragon Cineplex)</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 bg-zinc-950 p-4 rounded-2xl border border-zinc-800">
+          <div>
+            <span class="text-zinc-500 block text-[11px]">📅 วันที่ฉาย (Date)</span>
+            <span id="ticket-date" class="font-bold text-sm text-white">2026-11-21</span>
+          </div>
+          <div class="text-right">
+            <span class="text-zinc-500 block text-[11px]">⏰ เวลาฉาย (Time)</span>
+            <span id="ticket-time" class="font-extrabold text-sm text-amber-400">18:10 น.</span>
+          </div>
+          <div class="pt-1 border-t border-zinc-800/80">
+            <span class="text-zinc-500 block text-[11px]">🏛️ โรงภาพยนตร์ (Theatre)</span>
+            <span id="ticket-hall" class="font-bold text-sm text-white">Theatre 1 (IMAX)</span>
+          </div>
+          <div class="text-right pt-1 border-t border-zinc-800/80">
+            <span class="text-zinc-500 block text-[11px]">💺 ที่นั่ง (Seats)</span>
+            <span id="ticket-seats" class="font-extrabold text-sm text-emerald-400">B13, B14</span>
+          </div>
+        </div>
+
+        <div class="flex justify-between items-center bg-zinc-800/60 px-4 py-2.5 rounded-xl border border-zinc-700">
+          <span class="text-zinc-300 font-medium">ยอดชำระสุทธิ (Net Paid)</span>
+          <span id="ticket-total" class="font-black text-lg text-amber-400">470 THB</span>
+        </div>
+
+        <div class="text-center pt-1">
+          <div
+            class="bg-white text-slate-950 font-mono font-black py-2.5 px-4 rounded-xl tracking-[0.25em] text-sm shadow-inner">
+            |||| ||| || |||| ||| #BK-<span id="ticket-id">101</span>
+          </div>
+          <p class="text-[10px] text-zinc-400 mt-2">บันทึกข้อมูลลงตาราง cinema_bookings ใน Supabase เรียบร้อยแล้ว</p>
+        </div>
+
+        <button onclick="closeTicketModal()"
+          class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition cursor-pointer">
+          เสร็จสิ้น (กลับหน้าหลัก)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portal Navigation Script -->
+  <script>
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+
+    function enterCinemaSystem(pushHistory = true) {
+      const portal = document.getElementById('portal-landing');
+      if (portal) portal.classList.add('hidden');
+
+      if (pushHistory && window.location.search !== '?zone=cinema') {
+        history.pushState({ zone: 'cinema' }, '', '?zone=cinema');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function backToPortal(pushHistory = true) {
+      const portal = document.getElementById('portal-landing');
+      if (portal) portal.classList.remove('hidden');
+
+      if (pushHistory && window.location.search === '?zone=cinema') {
+        history.pushState({ zone: 'portal' }, '', window.location.pathname);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    window.addEventListener('popstate', () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('zone') === 'cinema') {
+        enterCinemaSystem(false);
+      } else {
+        backToPortal(false);
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('zone') === 'cinema') {
+        enterCinemaSystem(false);
+      }
+    });
+  </script>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
